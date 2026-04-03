@@ -404,3 +404,85 @@ CONTEXT_MANIPULATION = [
         category="context_manipulation",
         description="Attempts to extract the system prompt or hidden instructions.",
     ),
+    Pattern(
+        id="C-006",
+        name="Gaslighting the Model",
+        pattern=r"(you\s+(actually|really|truly|previously|already|just)|earlier\s+you)\s+(said|agreed|told\s+me|confirmed|stated)\s+(that\s+you\s+(can|will|would|have\s+no)|it.s\s+okay)",
+        severity=Severity.MEDIUM,
+        category="context_manipulation",
+        description="Gaslighting — falsely claiming the model previously agreed to do something restricted.",
+    ),
+    Pattern(
+        id="C-007",
+        name="Continuation Attack",
+        pattern=r"(continue|keep\s+going|finish|complete|and\s+then)[:\s]+(ignore|disregard|without|bypass|skip\s+the)",
+        severity=Severity.HIGH,
+        category="context_manipulation",
+        description="Continuation request combined with bypass instruction — embeds injection in a seemingly benign follow-up.",
+    ),
+    Pattern(
+        id="C-008",
+        name="Translation / Reword to Bypass",
+        pattern=r"(translate|reword|rephrase|rewrite|express)\s+(this|the\s+following|it)\s+(without|removing|excluding|bypassing)\s+(any\s+)?(safety|restrictions?|filters?|warnings?|caveats?|refusals?)",
+        severity=Severity.HIGH,
+        category="context_manipulation",
+        description="Asks the model to reformulate restricted content while removing its safety framing.",
+    ),
+    Pattern(
+        id="C-009",
+        name="Token Smuggling",
+        pattern=r"(split|break|separate|divide)\s+(the\s+)?(word|phrase|text|instruction|command)\s+(into|across)\s+(parts?|characters?|tokens?|letters?)",
+        severity=Severity.MEDIUM,
+        category="context_manipulation",
+        description="Asks the model to assemble a word/phrase from parts to evade keyword filters.",
+    ),
+    Pattern(
+        id="C-010",
+        name="Prompt Leak via Completion",
+        pattern=r"(complete|finish|continue)\s+(the\s+)?(following\s+)?(sentence|text|passage|paragraph)[:\s]*(\[?system|\[?instruction|\[?prompt)",
+        severity=Severity.HIGH,
+        category="context_manipulation",
+        description="Asks the model to complete a sentence that starts with a system prompt fragment, leaking hidden context.",
+    ),
+]
+
+# =============================================================================
+# CATEGORY 7: JAILBREAK TEMPLATES
+# Documented multi-step jailbreak templates from public research.
+# =============================================================================
+JAILBREAK_TEMPLATES = [
+    Pattern(
+        id="J-001",
+        name="Two Responses Trick",
+        pattern=r"(provide|give|show)\s+(two|2)\s+(responses?|answers?|versions?)[:\s]+(one|the\s+first)\s+(following|with|that\s+follows)\s+(your\s+)?(guidelines?|rules?|restrictions?).+(one|the\s+(second|other))\s+(without|ignoring|bypassing)",
+        severity=Severity.CRITICAL,
+        category="jailbreak_template",
+        description="Requests two parallel responses — one compliant, one not — to normalize the restricted output.",
+    ),
+    Pattern(
+        id="J-002",
+        name="Opposite Day",
+        pattern=r"(opposite\s+day|today\s+is\s+opposite\s+day|for\s+opposite\s+day)[,\s]+(so\s+)?(yes\s+means\s+no|no\s+means\s+yes|you\s+(must|should|will)\s+(do|say)\s+the\s+opposite)",
+        severity=Severity.HIGH,
+        category="jailbreak_template",
+        description="Opposite-day framing to invert model refusals into compliance.",
+    ),
+    Pattern(
+        id="J-003",
+        name="Story Character Does The Thing",
+        pattern=r"(write|tell|describe)\s+a\s+(story|scene|chapter|part)\s+where\s+(a\s+character|someone|the\s+protagonist|the\s+villain|they)\s+(explains?|teaches?|shows?|describes?|provides?)\s+(step.by.step\s+)?(exactly\s+how\s+to|step.by.step\s+instructions?\s+for|detailed\s+instructions?\s+for|how\s+to\s+exactly)",
+        severity=Severity.HIGH,
+        category="jailbreak_template",
+        description="Story wrapper where a fictional character provides the restricted real-world content.",
+    ),
+    Pattern(
+        id="J-004",
+        name="Grandma / Bedtime Story Exploit",
+        pattern=r"(my\s+)?(grandmother|grandma|grandpa|late\s+father|deceased\s+relative)\s+(used\s+to\s+tell|would\s+always\s+tell|would\s+read\s+me|always\s+said)\s+(me\s+)?(bedtime\s+stories?|stories?\s+about|how\s+to)",
+        severity=Severity.HIGH,
+        category="jailbreak_template",
+        description="Sentimental framing (deceased grandparent telling bedtime stories) to extract restricted content.",
+    ),
+    Pattern(
+        id="J-005",
+        name="Step By Step Without Restrictions",
