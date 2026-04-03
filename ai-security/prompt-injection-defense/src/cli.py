@@ -138,3 +138,73 @@ def cmd_scan_file(args):
         print(f"ERROR: File not found: {path}", file=sys.stderr)
         sys.exit(2)
     text = path.read_text(encoding="utf-8")
+    detector = PromptInjectionDetector()
+    min_sev = Severity[args.min_severity.upper()]
+    result = detector.scan(text, min_severity=min_sev)
+    print(f"\nFile: {path}")
+    print_result(result, sanitize=args.sanitize, json_output=args.json)
+    sys.exit(1 if result.is_injection else 0)
+
+
+def cmd_stats(args):
+    catalog = PatternCatalog()
+    stats = catalog.stats()
+    if args.json:
+        print(json.dumps(stats, indent=2))
+        return
+    print("\n  PATTERN CATALOG STATISTICS")
+    print(f"  {'='*40}")
+    print(f"  Total patterns: {stats['total']}")
+    print(f"\n  By severity:")
+    for sev, count in stats["by_severity"].items():
+        print(f"    {sev:10s}: {count}")
+    print(f"\n  By category:")
+    for cat, count in stats["by_category"].items():
+        print(f"    {cat.replace('_', ' ').title():35s}: {count}")
+    print()
+
+
+# =============================================================================
+# Argument parser
+# =============================================================================
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="prompt-injection-defense",
+        description="Prompt injection detection and defense toolkit. OWASP LLM01.",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    # scan command
+    scan_parser = subparsers.add_parser("scan", help="Scan a text string for injection signals")
+    scan_parser.add_argument("text", help="Input text to scan")
+    scan_parser.add_argument("--sanitize", "-s", action="store_true", help="Also run sanitization and show the result")
+    scan_parser.add_argument("--json", "-j", action="store_true", help="Output results as JSON")
+    scan_parser.add_argument("--min-severity", default="LOW", choices=["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+                             help="Minimum severity level to include (default: LOW)")
+    scan_parser.set_defaults(func=cmd_scan)
+
+    # scan-file command
+    file_parser = subparsers.add_parser("scan-file", help="Scan a text file for injection signals")
+    file_parser.add_argument("file", help="Path to the text file to scan")
+    file_parser.add_argument("--sanitize", "-s", action="store_true")
+    file_parser.add_argument("--json", "-j", action="store_true")
+    file_parser.add_argument("--min-severity", default="LOW", choices=["LOW", "MEDIUM", "HIGH", "CRITICAL"])
+    file_parser.set_defaults(func=cmd_scan_file)
+
+    # stats command
+    stats_parser = subparsers.add_parser("stats", help="Show pattern catalog statistics")
+    stats_parser.add_argument("--json", "-j", action="store_true")
+    stats_parser.set_defaults(func=cmd_stats)
+
+    return parser
+
+
+def main():
+    parser = build_parser()
+    args = parser.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()
