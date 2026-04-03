@@ -38,40 +38,47 @@ FGSM and PGD attacks on a trained image classifier. Defense comparisons (adversa
 *Planned: during Master's.*
 
 ### 5. AI Security Audit Framework
-**Folder:** [`api/`](./api)
+Reusable audit checklist and automated scanning toolkit mapped to OWASP LLM Top 10 and MITRE ATLAS. Risk scoring matrix, professional report template, remediation database.
+
+*Planned: after Project 2.*
 
 ---
 
-### 3. Automation — Cypress E2E Framework
+## Security Testing *(In Progress)*
 
-#### Phase 1: Learning (example.cypress.io)
-My first Cypress tests — 2 basic smoke tests covering page navigation and content validation on the official Cypress demo site. These taught me Cypress fundamentals: `cy.visit()`, `cy.get()`, URL assertions, and headless CLI execution.
+**HackTheBox writeups** — working through machines, starting with Easy (web app and auth-focused), progressing to Medium.
 
-**Preserved in:** [`automation/cypress-framework/cypress/e2e/old-demo/`](./automation/cypress-framework/cypress/e2e/old-demo)
+**OWASP Juice Shop lab** — 3-star+ challenges documented as a professional vulnerability assessment report, mapped to OWASP Top 10 and CWE IDs.
 
-#### Phase 2: Full Framework (Sauce Demo)
-Complete E2E automation framework built against [Sauce Demo](https://www.saucedemo.com), a real e-commerce app with login, products, cart, and checkout.
+**PortSwigger Web Security Academy** — SQL injection, XSS, authentication, access control, SSRF labs.
 
-**24 test cases** across 5 spec files:
+---
 
-| Spec | Tests | Coverage |
-|------|-------|----------|
-| `login.cy.js` | 5 | Valid login, locked user, invalid creds, empty fields |
-| `inventory.cy.js` | 3 | Product count, names/prices, logout |
-| `cart.cy.js` | 6 | Add/remove items, cart verification, continue shopping |
-| `checkout.cy.js` | 6 | Happy path, missing fields, cancel, post-purchase |
-| `sorting.cy.js` | 4 | Name A-Z/Z-A, price low-high/high-low |
+## QA Foundations *(Completed — Reframed for Security)*
 
-**Framework features:**
+These sections demonstrate the systematic, adversarial thinking that feeds directly into security engineering work.
 
-- Page Object Model — `LoginPage`, `InventoryPage`, `CartPage`, `CheckoutPage`
-- Custom commands — `cy.login()`, `cy.loginAs()`, `cy.addToCart()`, `cy.verifyCartCount()`
-- Data-driven fixtures — 6 user types, full product data with expected sort orders
-- Screenshot on failure
-- GitHub Actions CI/CD pipeline
+### Manual Security Testing — SEEK NZ
 
-**Folder:** [`automation/cypress-framework/`](./automation/cypress-framework)
+Security-focused exploratory testing of SEEK New Zealand as a guest user. Evaluated authentication gating, access control boundaries, authorization bypass attempts, and session management behavior.
 
+14 executed test cases, 6 bug reports (severity/impact/evidence), Risk Matrix, RTM, Accessibility Checks, Test Summary Report.
+
+**Folder:** [`manual/`](./manual)
+
+---
+
+### API Security Testing — DummyJSON (Postman + Newman)
+
+API security test suite covering authentication bypass vectors, JWT token security, unauthorized access attempts, and data validation against the DummyJSON REST API.
+
+**18 requests, 47 assertions** across 5 categories:
+
+| Category | Requests | What's Tested |
+|----------|----------|---------------|
+| Pre-Auth Checks | 2 | Unauthenticated access: no token (401), fake token (401) |
+| Auth | 3 | Valid login (token stored), invalid creds, empty body |
+| Users | 4 | List, get by ID, invalid ID (404), pagination |
 ---
 
 ### 4. Automation — Playwright E2E Framework (TypeScript)
