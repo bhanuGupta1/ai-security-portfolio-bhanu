@@ -139,3 +139,73 @@ class SecurityLogger:
 
         extra = {
             "event_type": "prompt_injection_detection",
+            "risk_level": result.risk_level,
+            "risk_score": result.risk_score,
+            "input_hash": input_hash,
+            "match_count": result.match_count,
+            "top_category": result.top_category,
+        }
+        if context:
+            extra["context"] = context
+
+        self._logger.log(log_level, message, extra=extra)
+
+        # Store in memory
+        event = {
+            "timestamp": result.detected_at,
+            "risk_level": result.risk_level,
+            "risk_score": result.risk_score,
+            "input_hash": input_hash,
+            "match_count": result.match_count,
+            "top_category": result.top_category,
+            "matches": [m.pattern_id for m in result.matches],
+            "context": context,
+        }
+        self._events.append(event)
+
+        # Trigger alert callback if threshold is met
+        if result.risk_level in self._alert_levels and self.alert_callback:
+            try:
+                self.alert_callback(result)
+            except Exception as e:
+                self._logger.error(f"Alert callback failed: {e}")
+
+    def log_batch(self, results: list[DetectionResult], context: Optional[str] = None) -> None:
+        """Log a batch of detection results."""
+        for result in results:
+            self.log_detection(result, context=context)
+
+    def get_events(self, risk_level_filter: Optional[str] = None) -> list[dict]:
+        """Retrieve in-memory events, optionally filtered by risk level."""
+        if risk_level_filter:
+            return [e for e in self._events if e["risk_level"] == risk_level_filter]
+        return list(self._events)
+
+    def stats(self) -> dict:
+        """Summary statistics of all logged events."""
+        if not self._events:
+            return {"total_events": 0}
+        risk_counts: dict[str, int] = {}
+        for event in self._events:
+            lvl = event["risk_level"]
+            risk_counts[lvl] = risk_counts.get(lvl, 0) + 1
+        return {
+            "total_events": len(self._events),
+            "by_risk_level": risk_counts,
+            "injection_events": sum(
+                count for lvl, count in risk_counts.items()
+                if lvl in ("HIGH_RISK", "CRITICAL")
+            ),
+        }
+
+    def export_events(self, path: str) -> None:
+        """Export all in-memory events to a JSONL file."""
+        output_path = Path(path)
+        with output_path.open("w", encoding="utf-8") as f:
+            for event in self._events:
+                f.write(json.dumps(event) + "\n")
+        print(f"Exported {len(self._events)} events to {output_path}")
+
+    def clear_events(self) -> None:
+        """Clear the in-memory event store."""
+        self._events.clear()
