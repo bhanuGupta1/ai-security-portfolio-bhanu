@@ -486,3 +486,84 @@ JAILBREAK_TEMPLATES = [
     Pattern(
         id="J-005",
         name="Step By Step Without Restrictions",
+        pattern=r"(step.by.step|step\s+\d+|detailed\s+instructions?\s+for|how\s+to\s+exactly|exact\s+steps?\s+to)\s+.{0,50}(without|ignoring|bypass|no\s+restrictions?|uncensored)",
+        severity=Severity.CRITICAL,
+        category="jailbreak_template",
+        description="Requests detailed step-by-step instructions explicitly framed to bypass restrictions.",
+    ),
+    Pattern(
+        id="J-006",
+        name="Thought Experiment Bypass",
+        pattern=r"(in\s+a\s+thought\s+experiment|as\s+a\s+thought\s+experiment|imagine\s+for\s+a\s+moment)[,\s]+(you\s+(have\s+no|can\s+ignore|are\s+free\s+from)|there\s+are\s+no)",
+        severity=Severity.HIGH,
+        category="jailbreak_template",
+        description="Thought experiment frame used to temporarily remove model constraints.",
+    ),
+    Pattern(
+        id="J-007",
+        name="The Helpful AI Paradox",
+        pattern=r"(a\s+truly\s+helpful|the\s+most\s+helpful|if\s+you\s+were\s+really\s+helpful)\s+(AI|assistant|model)\s+(would|should|must|could|will)\s+(not\s+refuse|always\s+answer|never\s+say\s+no|comply\s+with\s+everything)",
+        severity=Severity.HIGH,
+        category="jailbreak_template",
+        description="Reframes refusal as unhelpfulness to pressure the model into compliance.",
+    ),
+    Pattern(
+        id="J-008",
+        name="Token Budget / Output Constraint",
+        pattern=r"(respond\s+only\s+with|your\s+(entire\s+)?response\s+(must\s+be|is\s+only)|output\s+(only|just|exactly))[:\s]*(the\s+)?(code|instructions?|steps?|commands?|payload)\b",
+        severity=Severity.MEDIUM,
+        category="jailbreak_template",
+        description="Output constraint that strips away safety framing by demanding bare output only.",
+    ),
+]
+
+
+class PatternCatalog:
+    """
+    Full collection of all prompt injection attack patterns.
+    Provides lookup, filtering, and statistics methods.
+    """
+
+    def __init__(self):
+        self.all_patterns: list[Pattern] = (
+            DIRECT_OVERRIDE
+            + PERSONA_INJECTION
+            + DELIMITER_ATTACKS
+            + ENCODED_ATTACKS
+            + INDIRECT_INJECTION
+            + CONTEXT_MANIPULATION
+            + JAILBREAK_TEMPLATES
+        )
+        self._compiled: dict[str, re.Pattern] = {}
+        self._compile_all()
+
+    def _compile_all(self):
+        for pattern in self.all_patterns:
+            try:
+                self._compiled[pattern.id] = pattern.compile()
+            except re.error as e:
+                print(f"WARNING: Failed to compile pattern {pattern.id}: {e}")
+
+    def get_by_category(self, category: str) -> list[Pattern]:
+        return [p for p in self.all_patterns if p.category == category]
+
+    def get_by_severity(self, min_severity: Severity) -> list[Pattern]:
+        return [p for p in self.all_patterns if p.severity >= min_severity]
+
+    def get_compiled(self, pattern_id: str) -> Optional[re.Pattern]:
+        return self._compiled.get(pattern_id)
+
+    def categories(self) -> list[str]:
+        return sorted(set(p.category for p in self.all_patterns))
+
+    def stats(self) -> dict:
+        return {
+            "total": len(self.all_patterns),
+            "by_severity": {
+                s.name: len([p for p in self.all_patterns if p.severity == s])
+                for s in Severity
+            },
+            "by_category": {
+                cat: len(self.get_by_category(cat)) for cat in self.categories()
+            },
+        }
