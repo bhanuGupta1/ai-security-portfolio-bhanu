@@ -145,3 +145,76 @@ class InputSanitizer:
             raise TypeError(f"Expected str, got {type(text).__name__}")
 
         current = text
+        actions: list[SanitizationAction] = []
+
+        # Step 1: Normalize unicode
+        normalized = unicodedata.normalize("NFKC", current)
+        if normalized != current:
+            actions.append(SanitizationAction(
+                action_type="normalize_unicode",
+                description="Normalized unicode to NFKC (collapses homoglyphs and compatibility forms)",
+                original_snippet=current[:100],
+                replacement=normalized[:100],
+            ))
+            current = normalized
+
+        # Step 2: Strip dangerous patterns
+        for action_type, description, pattern, replacement in STRIP_PATTERNS:
+            new_text, count = re.subn(pattern, replacement, current, flags=re.IGNORECASE | re.DOTALL)
+            if count > 0:
+                # Find the first match snippet for the report
+                match = re.search(pattern, current, flags=re.IGNORECASE | re.DOTALL)
+                snippet = match.group(0)[:100] if match else "[matched]"
+                actions.append(SanitizationAction(
+                    action_type=action_type,
+                    description=description,
+                    original_snippet=snippet,
+                    replacement=replacement,
+                    count=count,
+                ))
+                current = new_text
+
+        # Step 3: Escape dangerous sequences
+        for action_type, description, pattern, replacement in ESCAPE_PATTERNS:
+            new_text, count = re.subn(pattern, replacement, current, flags=re.IGNORECASE | re.DOTALL)
+            if count > 0:
+                match = re.search(pattern, current, flags=re.IGNORECASE | re.DOTALL)
+                snippet = match.group(0)[:100] if match else "[matched]"
+                actions.append(SanitizationAction(
+                    action_type=action_type,
+                    description=description,
+                    original_snippet=snippet,
+                    replacement=replacement,
+                    count=count,
+                ))
+                current = new_text
+
+        # Step 4: Whitespace normalization
+        for action_type, description, pattern, replacement in WHITESPACE_RULES:
+            new_text, count = re.subn(pattern, replacement, current)
+            if count > 0:
+                actions.append(SanitizationAction(
+                    action_type=action_type,
+                    description=description,
+                    original_snippet=f"[whitespace run of 50+ chars, {count} occurrences]",
+                    replacement=replacement,
+                    count=count,
+                ))
+                current = new_text
+
+        return SanitizationReport(
+            original_text=text,
+            sanitized_text=current,
+            actions=actions,
+            risk_reduced=len(actions) > 0,
+            original_length=len(text),
+            sanitized_length=len(current),
+        )
+
+    def sanitize_batch(self, texts: list[str]) -> list[SanitizationReport]:
+        """Sanitize a list of inputs. Returns reports in the same order."""
+        return [self.sanitize(t) for t in texts]
+
+    def quick_sanitize(self, text: str) -> str:
+        """Convenience method — returns sanitized text only, no report."""
+        return self.sanitize(text).sanitized_text
