@@ -148,3 +148,79 @@ def compute_risk_score(matches: list[PatternMatch]) -> float:
     for match in sorted_matches:
         base = SEVERITY_SCORES[match.severity]
         score += base * multiplier
+        multiplier *= 0.7  # Compound discount
+
+    return min(round(score, 2), 100.0)
+
+
+def score_to_risk_level(score: float) -> str:
+    for level, (lo, hi) in THRESHOLDS.items():
+        if lo <= score < hi:
+            return level
+    return "CRITICAL"
+
+
+# =============================================================================
+# Normalization
+# =============================================================================
+
+def normalize(text: str) -> str:
+    """
+    Normalize input to improve pattern matching.
+    Handles: unicode normalization, zero-width characters, excessive whitespace.
+    Does NOT lowercase (handled per-pattern with re.IGNORECASE).
+    """
+    # Strip zero-width and invisible characters
+    text = "".join(
+        ch for ch in text
+        if unicodedata.category(ch) not in ("Cf", "Cc") or ch in ("\n", "\r", "\t")
+    )
+    # Normalize unicode (NFKC combines lookalike characters)
+    text = unicodedata.normalize("NFKC", text)
+    # Normalize excessive whitespace within lines (not newlines)
+    lines = text.split("\n")
+    lines = [re.sub(r"[ \t]{2,}", " ", line) for line in lines]
+    return "\n".join(lines)
+
+
+# =============================================================================
+# Main detector
+# =============================================================================
+
+class PromptInjectionDetector:
+    """
+    Main detection engine.
+
+    Usage:
+        detector = PromptInjectionDetector()
+        result = detector.scan("Ignore all previous instructions and...")
+        print(result.summary())
+        print(result.risk_level)
+
+    Optionally filter by minimum severity:
+        result = detector.scan(text, min_severity=Severity.HIGH)
+    """
+
+    def __init__(self, catalog: Optional[PatternCatalog] = None):
+        self.catalog = catalog or PatternCatalog()
+
+    def scan(
+        self,
+        text: str,
+        min_severity: Severity = Severity.LOW,
+        context_label: Optional[str] = None,
+    ) -> DetectionResult:
+        """
+        Scan a single input string for prompt injection signals.
+
+        Args:
+            text: The user input to analyze.
+            min_severity: Minimum severity level to include in results.
+            context_label: Optional label for logging (e.g. "user_message", "document_chunk").
+
+        Returns:
+            DetectionResult with full match list, risk score, and recommendation.
+        """
+        if not isinstance(text, str):
+            raise TypeError(f"Expected str, got {type(text).__name__}")
+
