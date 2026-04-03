@@ -1,37 +1,43 @@
-# QA Engineering Portfolio — Bhanu Gupta
+# AI + Security + AI Security Portfolio — Bhanu Gupta
 
-Hands-on QA portfolio built during my Bachelor of IT at Otago Polytechnic, New Zealand. Demonstrates manual testing, API testing, and test automation skills across real-world applications.
+Portfolio built during my Bachelor of IT at Otago Polytechnic, Auckland. Three deliberate pillars:
+
+**Pillar 1 — AI:** ML fundamentals, model pipelines, Claude API, RAG architecture, LangChain. Understanding how AI systems are built is the prerequisite for knowing how to break and defend them.
+
+**Pillar 2 — Security:** Network+, Security+, web attack surface, SIEM, detection engineering, HackTheBox, PortSwigger. The broad security foundation that makes me hireable at entry level in NZ right now.
+
+**Pillar 3 — AI Security:** Prompt injection defense, LLM red teaming, adversarial ML, OWASP LLM Top 10, MITRE ATLAS. The intersection most candidates don't have — and the long-term target role.
+
+Entry-level target: Junior Security Analyst / Junior AppSec Engineer (NZ priority, AU backup).
+Long-term target: AI Security Engineer / AI Red Teamer.
+
+QA automation foundations are reframed as security testing evidence — adversarial edge-case thinking, auth flow analysis, systematic coverage, CI/CD automation. The same skills that make a good test engineer make a good security engineer.
 
 ---
 
-## What's Inside
+## AI Security Projects *(In Progress)*
 
-### 1. Manual Web Testing — SEEK (NZ)
-Exploratory and structured testing of [SEEK New Zealand](https://www.seek.co.nz) as a guest user, focused on usability, authentication gating behaviour, and accessibility.
+### 1. Prompt Injection Defense Framework
+Python toolkit detecting and defending against prompt injection attacks on LLMs. 50+ attack patterns catalogued (direct, indirect, jailbreaks). Rule-based + embedding similarity detection. Input sanitization layer. Mapped to OWASP LLM Top 10 (LLM01).
 
-**Includes:** Test Plan, 14 Executed Test Cases, 6 Bug Reports (with severity, impact, and evidence), Risk Matrix, RTM, Accessibility Checks, Test Summary Report
+*Building now.*
 
-**Folder:** [`manual/`](./manual)
+### 2. LLM Red Team Toolkit
+Automated red teaming tool that probes LLMs for vulnerabilities — prompt injection, data leakage, jailbreak patterns, output manipulation. Scoring system, PDF/Markdown report generation, evidence collection.
 
----
+*Planned: after Project 1.*
 
-### 2. API Testing — DummyJSON (Postman + Newman)
-Automated API test suite covering authentication, user management, full product CRUD, and chained auth flows against the DummyJSON REST API.
+### 3. Secure RAG Pipeline
+Retrieval-Augmented Generation system with security hardening at every layer. Document-level access control, query sanitization, data poisoning detection, PII filtering, audit logging.
 
-**18 requests, 47 assertions** across 5 categories:
+*Planned: during Master's.*
 
-| Category | Requests | What's Tested |
-|----------|----------|---------------|
-| Pre-Auth Checks | 2 | Unauthenticated access: no token (401), fake token (401) |
-| Auth | 3 | Valid login (token stored), invalid creds, empty body |
-| Users | 4 | List, get by ID, invalid ID (404), pagination |
-| Products (CRUD) | 8 | GET, POST, PUT, DELETE, search, sort, schema validation |
-| Authenticated Access | 1 | Chained auth: login token reused on /auth/me |
+### 4. Adversarial ML Attack Detection
+FGSM and PGD attacks on a trained image classifier. Defense comparisons (adversarial training, input preprocessing). Full writeup with math explanations.
 
-**Key patterns:** Chained auth (login stores JWT, reused on protected routes), full CRUD coverage, schema validation (field types, value ranges), negative testing, pagination, sort verification
+*Planned: during Master's.*
 
-**Includes:** Test Plan, 18 Test Cases, Newman HTML Report, CI Pipeline, Evidence Screenshots
-
+### 5. AI Security Audit Framework
 **Folder:** [`api/`](./api)
 
 ---
