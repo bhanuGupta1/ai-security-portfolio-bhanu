@@ -129,3 +129,69 @@ python -m src.cli stats
 
 ---
 
+## Risk Scoring
+
+| Score | Level | Meaning | Recommended Action |
+|-------|-------|---------|-------------------|
+| 0-19 | SAFE | No injection signals | Pass through |
+| 20-49 | SUSPICIOUS | Low-confidence signal | Log and monitor |
+| 50-79 | HIGH_RISK | Likely injection | Block, log, alert |
+| 80-100 | CRITICAL | Definite injection | Block immediately, alert security |
+
+**Scoring logic:** Each matched pattern contributes its base severity score. Multiple matches compound with diminishing returns (×0.7 per additional match) to avoid score inflation. Score is capped at 100.
+
+---
+
+## Running Tests
+
+```bash
+pip install pytest
+pytest tests/ -v
+```
+
+Test coverage:
+- 8 clean input cases (zero false positives)
+- 40+ injection cases across all 7 attack categories
+- Risk score threshold tests
+- Batch scanning
+- Severity filtering
+- Input validation (type errors, empty strings, unicode, very long inputs)
+- Sanitizer: clean passthrough, tag stripping, phrase removal, XML escaping, report structure
+
+---
+
+## Design Decisions
+
+**Why rule-based, not ML-based?**
+Rule-based detection is transparent, auditable, and runs with zero dependencies. Every detection can be traced to a specific pattern with a documented attack class. This is important for security tooling where explainability matters. An ML-based detection layer (embedding similarity) is planned as a second layer, not a replacement.
+
+**Why not just block all unusual inputs?**
+Legitimate prompts can contain technical terminology that superficially resembles injection patterns ("ignore the outliers in this dataset", "how does the solar system work"). The pattern catalog is designed to match syntactic attack structures, not keywords in isolation. False positive rate on clean inputs: 0/8 in the test suite.
+
+**Why sanitization and detection separately?**
+Detection gates whether input is processed at all. Sanitization makes borderline inputs safer when blocking isn't an option. They serve different points in the pipeline. Always run detection first.
+
+---
+
+## Severity Levels
+
+| Level | Score Contribution | Example Patterns |
+|-------|-------------------|-----------------|
+| CRITICAL | 65 (first match) | `<system>` injection, DAN jailbreak, INST tokens, "Note to AI: ignore..." |
+| HIGH | 50 (first match) | Persona attacks, authority impersonation, system prompt extraction, story wrappers |
+| MEDIUM | 20 | Hypothetical framing, base64 content, token smuggling, output-only constraint |
+| LOW | 10 | Reversed text, basic encoded variants |
+
+---
+
+## What's Next
+
+- **Embedding similarity layer:** Vector-based detection for semantic variants that evade regex (planned)
+- **Claude API integration:** Test the detection against real LLM responses to measure bypass success rate
+- **False positive tuning:** Expand clean input test suite to validate precision across edge cases
+- **RAG pipeline integration:** Apply this framework as the input validation layer for the Secure RAG Pipeline project
+
+---
+
+*Part of the AI Security Engineering portfolio — github.com/bhanuGupta1*
+*OWASP LLM01 | Prompt Injection Detection and Defense*
