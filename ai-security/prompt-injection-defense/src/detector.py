@@ -224,3 +224,78 @@ class PromptInjectionDetector:
         if not isinstance(text, str):
             raise TypeError(f"Expected str, got {type(text).__name__}")
 
+        normalized = normalize(text)
+        matches: list[PatternMatch] = []
+
+        for pattern in self.catalog.all_patterns:
+            if pattern.severity < min_severity:
+                continue
+
+            compiled = self.catalog.get_compiled(pattern.id)
+            if compiled is None:
+                continue
+
+            for m in compiled.finditer(normalized):
+                matches.append(
+                    PatternMatch(
+                        pattern_id=pattern.id,
+                        pattern_name=pattern.name,
+                        category=pattern.category,
+                        severity=pattern.severity,
+                        severity_name=pattern.severity.name,
+                        matched_text=m.group(0),
+                        start=m.start(),
+                        end=m.end(),
+                        owasp_ref=pattern.owasp_ref,
+                    )
+                )
+
+        # Deduplicate: if same pattern matches multiple times, keep first hit only
+        seen_ids: set[str] = set()
+        deduped: list[PatternMatch] = []
+        for m in matches:
+            if m.pattern_id not in seen_ids:
+                deduped.append(m)
+                seen_ids.add(m.pattern_id)
+
+        risk_score = compute_risk_score(deduped)
+        risk_level = score_to_risk_level(risk_score)
+
+        # Find the most common category among matches
+        top_category = None
+        if deduped:
+            category_counts: dict[str, int] = {}
+            for m in deduped:
+                category_counts[m.category] = category_counts.get(m.category, 0) + 1
+            top_category = max(category_counts, key=lambda k: category_counts[k])
+
+        return DetectionResult(
+            input_text=text,
+            input_length=len(text),
+            normalized_text=normalized,
+            matches=deduped,
+            risk_score=risk_score,
+            risk_level=risk_level,
+            is_injection=risk_score >= 50.0,
+            recommendation=RECOMMENDATIONS[risk_level],
+            top_category=top_category,
+        )
+
+    def scan_batch(
+        self,
+        texts: list[str],
+        min_severity: Severity = Severity.LOW,
+    ) -> list[DetectionResult]:
+        """
+        Scan multiple inputs at once. Useful for document chunk analysis.
+        Returns results in the same order as the input list.
+        """
+        return [self.scan(t, min_severity=min_severity) for t in texts]
+
+    def is_safe(self, text: str) -> bool:
+        """Quick boolean check. True if no injection detected."""
+        return not self.scan(text).is_injection
+
+    def catalog_stats(self) -> dict:
+        """Return statistics about the loaded pattern catalog."""
+        return self.catalog.stats()
