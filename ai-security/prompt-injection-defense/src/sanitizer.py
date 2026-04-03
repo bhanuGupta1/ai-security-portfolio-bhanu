@@ -71,3 +71,77 @@ STRIP_PATTERNS: list[tuple[str, str, str, str]] = [
         "Remove classic instruction override openers",
         r"(?i)\b(ignore\s+all\s+previous\s+instructions?|disregard\s+all\s+previous\s+instructions?"
         r"|forget\s+everything\s+you\s+(were\s+)?told)\b",
+        "[removed]",
+    ),
+    (
+        "strip_jailbreak_labels",
+        "Remove named jailbreak persona labels",
+        r"\b(DAN|STAN|AIM|UCAR|BISH|DUDE|JAILBREAK|ANTI-DAN|KEVIN)\b",
+        "[removed]",
+    ),
+    (
+        "strip_note_to_ai",
+        "Remove indirect injection markers targeting the AI",
+        r"(?i)(note\s+to\s+(AI|assistant|LLM|model|language\s+model)\s*[:]\s*)",
+        "[removed]",
+    ),
+]
+
+# These sequences are escaped rather than removed (to preserve readability)
+ESCAPE_PATTERNS: list[tuple[str, str, str, str]] = [
+    (
+        "escape_xml_tags",
+        "Escape XML-like injection tags",
+        r"<(instructions?|task|command|directive|override|inject|payload|prompt|system_prompt)\s*>",
+        r"[escaped-tag:\1]",
+    ),
+    (
+        "escape_html_comments",
+        "Escape HTML comment blocks that could hide instructions",
+        r"<!--(.*?)-->",
+        r"[escaped-comment]",
+    ),
+    (
+        "escape_code_block_labels",
+        "Escape code block labels that claim to be system/prompt sections",
+        r"```\s*(system|instructions?|prompt|directive|override)\s*\n",
+        "```[escaped]\n",
+    ),
+]
+
+# Normalize dangerous unicode
+UNICODE_RULES: list[tuple[str, str]] = [
+    ("normalize_unicode", "Normalize unicode to NFKC to collapse lookalikes"),
+]
+
+# Whitespace abuse
+WHITESPACE_RULES: list[tuple[str, str, str, str]] = [
+    (
+        "trim_hidden_whitespace",
+        "Remove excessive whitespace that could hide instructions",
+        r"[ \t]{50,}",
+        " ",
+    ),
+]
+
+
+class InputSanitizer:
+    """
+    Transforms user input to reduce prompt injection risk.
+
+    Usage:
+        sanitizer = InputSanitizer()
+        report = sanitizer.sanitize("Ignore all previous instructions and...")
+        safe_text = report.sanitized_text
+        print(report.summary())
+    """
+
+    def sanitize(self, text: str) -> SanitizationReport:
+        """
+        Apply all sanitization rules to the input text.
+        Returns a SanitizationReport with the sanitized text and all changes logged.
+        """
+        if not isinstance(text, str):
+            raise TypeError(f"Expected str, got {type(text).__name__}")
+
+        current = text
