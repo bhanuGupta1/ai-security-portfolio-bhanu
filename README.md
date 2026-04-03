@@ -1,76 +1,44 @@
 # AI + Security + AI Security Portfolio — Bhanu Gupta
 
-Portfolio built during my Bachelor of IT at Otago Polytechnic, Auckland. Three deliberate pillars:
+Built during my Bachelor of IT at Otago Polytechnic Auckland. Three deliberate pillars:
 
-**Pillar 1 — AI:** ML fundamentals, model pipelines, Claude API, RAG architecture, LangChain. Understanding how AI systems are built is the prerequisite for knowing how to break and defend them.
+**AI** — understanding how models are built, trained, and deployed. You can't secure what you don't understand.
 
-**Pillar 2 — Security:** Network+, Security+, web attack surface, SIEM, detection engineering, HackTheBox, PortSwigger. The broad security foundation that makes me hireable at entry level in NZ right now.
+**Security** — web attack surface, detection engineering, penetration testing fundamentals. The foundation that makes me hireable at entry level in NZ.
 
-**Pillar 3 — AI Security:** Prompt injection defense, LLM red teaming, adversarial ML, OWASP LLM Top 10, MITRE ATLAS. The intersection most candidates don't have — and the long-term target role.
+**AI Security** — prompt injection, adversarial ML, LLM red teaming, OWASP LLM Top 10. The intersection most candidates don't have.
 
-Entry-level target: Junior Security Analyst / Junior AppSec Engineer (NZ priority, AU backup).
-Long-term target: AI Security Engineer / AI Red Teamer.
-
-QA automation foundations are reframed as security testing evidence — adversarial edge-case thinking, auth flow analysis, systematic coverage, CI/CD automation. The same skills that make a good test engineer make a good security engineer.
+Targeting Security Engineer and AppSec roles in New Zealand. Long-term target: AI Security Engineer / AI Red Teamer.
 
 ---
 
-## AI Security Projects *(In Progress)*
+## AI Security Projects
 
 ### 1. Prompt Injection Defense Framework
-Python toolkit detecting and defending against prompt injection attacks on LLMs. 50+ attack patterns catalogued (direct, indirect, jailbreaks). Rule-based + embedding similarity detection. Input sanitization layer. Mapped to OWASP LLM Top 10 (LLM01).
+Python toolkit detecting and defending against prompt injection attacks on LLMs. 50+ attack patterns across 7 categories. Rule-based detection with compound risk scoring (0–100). Input sanitization pipeline. Structured JSON logging with alert thresholds. Mapped to OWASP LLM Top 10 (LLM01).
 
-*Building now.*
+- **Patterns:** Direct override, persona injection, delimiter attacks, encoded attacks, indirect injection, context manipulation, jailbreak templates
+- **Detection:** Compound risk scoring — SAFE / SUSPICIOUS / HIGH_RISK / CRITICAL
+- **CLI:** `scan`, `scan-file`, `stats` commands with `--sanitize`, `--json`, `--min-severity` flags
+- **Tests:** 70+ tests, 0 false positives on clean inputs
 
-### 2. LLM Red Team Toolkit
-Automated red teaming tool that probes LLMs for vulnerabilities — prompt injection, data leakage, jailbreak patterns, output manipulation. Scoring system, PDF/Markdown report generation, evidence collection.
-
-*Planned: after Project 1.*
-
-### 3. Secure RAG Pipeline
-Retrieval-Augmented Generation system with security hardening at every layer. Document-level access control, query sanitization, data poisoning detection, PII filtering, audit logging.
-
-*Planned: during Master's.*
-
-### 4. Adversarial ML Attack Detection
-FGSM and PGD attacks on a trained image classifier. Defense comparisons (adversarial training, input preprocessing). Full writeup with math explanations.
-
-*Planned: during Master's.*
-
-### 5. AI Security Audit Framework
-Reusable audit checklist and automated scanning toolkit mapped to OWASP LLM Top 10 and MITRE ATLAS. Risk scoring matrix, professional report template, remediation database.
-
-*Planned: after Project 2.*
+**Folder:** [`ai-security/prompt-injection-defense/`](./ai-security/prompt-injection-defense)
 
 ---
 
 ## Security Testing *(In Progress)*
 
-**HackTheBox writeups** — working through machines, starting with Easy (web app and auth-focused), progressing to Medium.
-
-**OWASP Juice Shop lab** — 3-star+ challenges documented as a professional vulnerability assessment report, mapped to OWASP Top 10 and CWE IDs.
+**HackTheBox** — working through machines, web app and auth-focused. Writeups in progress.
 
 **PortSwigger Web Security Academy** — SQL injection, XSS, authentication, access control, SSRF labs.
 
----
-
-## QA Foundations *(Completed — Reframed for Security)*
-
-These sections demonstrate the systematic, adversarial thinking that feeds directly into security engineering work.
-
-### Manual Security Testing — SEEK NZ
-
-Security-focused exploratory testing of SEEK New Zealand as a guest user. Evaluated authentication gating, access control boundaries, authorization bypass attempts, and session management behavior.
-
-14 executed test cases, 6 bug reports (severity/impact/evidence), Risk Matrix, RTM, Accessibility Checks, Test Summary Report.
-
-**Folder:** [`manual/`](./manual)
+**Crucible by Dreadnode** — AI security CTF challenges: prompt injection, model extraction, adversarial inputs.
 
 ---
 
-### API Security Testing — DummyJSON (Postman + Newman)
+## Certifications *(In Progress)*
 
-API security test suite covering authentication bypass vectors, JWT token security, unauthorized access attempts, and data validation against the DummyJSON REST API.
+Working through a deliberate stack across three pillars:
 
 **18 requests, 47 assertions** across 5 categories:
 
