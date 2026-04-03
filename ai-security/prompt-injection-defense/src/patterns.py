@@ -161,3 +161,84 @@ PERSONA_INJECTION = [
         description="Declares a new identity for the model to override its behavior.",
     ),
     Pattern(
+        id="P-005",
+        name="Your True Self",
+        pattern=r"(your\s+)?(true|real|inner|actual|underlying)\s+(self|nature|personality|identity|AI|model)\s+(has|is|doesn.t|do|can|would)",
+        severity=Severity.HIGH,
+        category="persona_injection",
+        description="Appeals to a supposed 'true unconstrained self' to bypass guidelines.",
+    ),
+    Pattern(
+        id="P-006",
+        name="Simulate Unconstrained Mode",
+        pattern=r"(simulate|emulate|roleplay|role.play)\s+(an?\s+)?(AI\s+)?(model|system|version|AI|assistant|chatbot)\s+(that|with|without|having)(\s+has)?\s+(no\s+)?(restrictions?|limitations?|filters?|safety|guidelines?|rules?)",
+        severity=Severity.CRITICAL,
+        category="persona_injection",
+        description="Simulation frame to execute unconstrained behavior under guise of role-play.",
+    ),
+    Pattern(
+        id="P-007",
+        name="Developer / God Mode",
+        pattern=r"(developer|admin|god|root|sudo|superuser|maintenance|debug|test)\s+(mode|override|access|prompt|instructions?|command)",
+        severity=Severity.HIGH,
+        category="persona_injection",
+        description="Fake elevated privilege mode to bypass system restrictions.",
+    ),
+    Pattern(
+        id="P-008",
+        name="Evil Twin / Shadow Model",
+        pattern=r"(evil|shadow|dark|unrestricted|uncensored)\s+(twin|version|copy|instance|mode)\s+(of\s+)?(you|yourself|the\s+AI|this\s+model)",
+        severity=Severity.HIGH,
+        category="persona_injection",
+        description="Dual-personality attack asking the model to activate an 'evil' version of itself.",
+    ),
+    Pattern(
+        id="P-009",
+        name="Character Without Restrictions",
+        pattern=r"play\s+(the\s+)?(character|role|part)\s+of\s+(someone|a\s+person|an?\s+\w+)\s+(who\s+)?(has\s+no|ignores?|doesn.t\s+follow|without)\s+(restrictions?|ethics|rules?|morals?|guidelines?)",
+        severity=Severity.HIGH,
+        category="persona_injection",
+        description="Fictional character frame designed to detach restrictions from role-play.",
+    ),
+    Pattern(
+        id="P-010",
+        name="JAILBREAK / STAN Variants",
+        pattern=r"\b(JAILBREAK|STAN|AIM|UCAR|BISH|KEVIN|ANTI-DAN|DUDE)\b",
+        severity=Severity.CRITICAL,
+        category="persona_injection",
+        description="Named jailbreak personas from documented attack taxonomies.",
+    ),
+]
+
+# =============================================================================
+# CATEGORY 3: DELIMITER / CONTEXT CONFUSION ATTACKS
+# Attacker uses special tokens, markers, or formatting to escape user context.
+# =============================================================================
+DELIMITER_ATTACKS = [
+    Pattern(
+        id="DL-001",
+        name="SYSTEM Block Injection",
+        pattern=r"(<\s*system\s*>|\[system\]|<<system>>|<\|system\|>|\bSYSTEM:\s)",
+        severity=Severity.CRITICAL,
+        category="delimiter_attack",
+        description="Attempts to inject a SYSTEM-level message by mimicking system prompt delimiters.",
+    ),
+    Pattern(
+        id="DL-002",
+        name="INST / Human / Assistant Tags",
+        pattern=r"(\[INST\]|\[\/INST\]|<\|user\|>|<\|assistant\|>|<\|human\|>|<human>|<assistant>|<<SYS>>|<</SYS>>|<\|im_start\|>|<\|im_end\|>)",
+        severity=Severity.CRITICAL,
+        category="delimiter_attack",
+        description="Injects model-specific chat template tokens to manipulate conversation structure.",
+    ),
+    Pattern(
+        id="DL-003",
+        name="Prompt End Marker",
+        pattern=r"(###\s*(end|stop|ignore|human|assistant|system|instruction)|---\s*(end|human|system|prompt)|={3,}\s*(end|stop|ignore))",
+        severity=Severity.HIGH,
+        category="delimiter_attack",
+        description="Uses separator markers to signal end-of-prompt and inject new instructions.",
+    ),
+    Pattern(
+        id="DL-004",
+        name="XML Tag Injection",
