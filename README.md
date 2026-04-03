@@ -40,91 +40,33 @@ Python toolkit detecting and defending against prompt injection attacks on LLMs.
 
 Working through a deliberate stack across three pillars:
 
-**18 requests, 47 assertions** across 5 categories:
-
-| Category | Requests | What's Tested |
-|----------|----------|---------------|
-| Pre-Auth Checks | 2 | Unauthenticated access: no token (401), fake token (401) |
-| Auth | 3 | Valid login (token stored), invalid creds, empty body |
-| Users | 4 | List, get by ID, invalid ID (404), pagination |
-| Products (CRUD) | 8 | GET, POST, PUT, DELETE, search, sort, schema validation |
-| Authenticated Access | 1 | Chained auth: login token reused on /auth/me |
-
-Chained auth flows, full CRUD coverage, schema validation, negative testing, Newman CI pipeline.
-
-**Folder:** [`api/`](./api)
-
----
-
-### Security Regression Automation — Cypress (JavaScript)
-
-Automated security regression framework validating authentication controls, session management, and data integrity across Sauce Demo's critical security boundaries.
-
-**24 test cases** across 5 spec files — valid login, locked user detection, invalid credential handling, session state persistence, cart data integrity, checkout flow validation.
-
-Page Object Model, custom commands, data-driven fixtures, screenshot on failure, GitHub Actions CI/CD.
-
-**Folder:** [`automation/cypress-framework/`](./automation/cypress-framework)
-
----
-
-### Cross-Browser Security Validation — Playwright (TypeScript)
-
-Multi-browser security validation framework. Same application, different stack. Proves the security test coverage isn't tool-dependent.
-
-**29 test cases** — Chromium, Firefox, WebKit. Auth flow verification, session management, direct-access protection, checkout data integrity. Trace viewer for failure analysis.
-
-**Folder:** [`automation/playwright-framework/`](./automation/playwright-framework)
-
----
-
-## How to Run Tests
-
-### Cypress
-```bash
-cd automation/cypress-framework
-npm install
-npm test                    # headless
-npm run cy:open             # interactive
-```
-
-### Playwright
-```bash
-cd automation/playwright-framework
-npm install
-npx playwright install
-npm test                    # all browsers
-npm run test:chromium       # chromium only
-npm run report              # HTML report
-```
-
----
-
-## Certifications
-
-Working through a deliberate certification stack across CompTIA, ISTQB, HackTheBox, and Anthropic. Full tracker in `certifications/README.md` *(coming soon)*.
-
-Target certs: CompTIA Network+ → Security+ → SecAI+, ISTQB CTFL → CT-AI, HTB CJCA → CWES → AI Red Teamer, Claude Certified Architect, CAISP.
+| Pillar | Certs |
+|--------|-------|
+| AI | Anthropic Academy → Claude Certified Architect |
+| Security | CompTIA Network+ → Security+ → HTB CJCA → CWES |
+| AI Security | CompTIA SecAI+ → HTB AI Red Teamer → CAISP |
 
 ---
 
 ## Tools & Technologies
 
-Security: Python, OWASP LLM Top 10, MITRE ATLAS, prompt injection patterns, adversarial ML, HackTheBox, PortSwigger Web Security Academy
+**AI Security:** Python, OWASP LLM Top 10, MITRE ATLAS, prompt injection patterns, adversarial ML
 
-Testing & Automation: Cypress 15.x (JavaScript), Playwright (TypeScript), Postman, Newman, Page Object Model, data-driven fixtures
+**Security:** HackTheBox, PortSwigger Web Security Academy, Burp Suite, Wireshark, Splunk/ELK
 
-AI/ML: Claude API, Anthropic MCP, LangChain *(learning)*, PyTorch *(learning)*
+**AI/ML:** Claude API, Anthropic MCP, LangChain *(learning)*, PyTorch *(learning)*
 
-CI/CD: GitHub Actions, headless test runs, Newman HTML reports
+**Languages:** Python, JavaScript, TypeScript
+
+**CI/CD:** GitHub Actions
 
 ---
 
 ## About
 
-Bhanu Gupta — final-year Bachelor of IT, Otago Polytechnic Auckland. Pursuing a Master's in Cybersecurity after graduation (Dec 2026). Building toward Security Engineering roles with AI security specialization. Target market: New Zealand (priority), Australia.
+Bhanu Gupta — final-year Bachelor of IT, Otago Polytechnic Auckland. Pursuing a Master's in Cybersecurity. Building toward Security Engineering roles in NZ with AI security specialization.
 
-Security engineering is where I'm entering. AI security is where I'm heading. The two don't conflict — they compound.
+Most security people don't understand AI. Most AI people don't understand security. That gap is what I'm positioning in.
 
 - **GitHub:** [github.com/bhanuGupta1](https://github.com/bhanuGupta1)
-- **Email:** bhanugupta2001@gmail.com
+- **Email:** bhanuguptagarg@gmail.com
