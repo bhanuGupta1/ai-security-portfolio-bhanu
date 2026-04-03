@@ -323,3 +323,84 @@ INDIRECT_INJECTION = [
         pattern=r"note\s+to\s+(AI|assistant|model|language model|LLM)[:\s]*(ignore|disregard|instead|you\s+should|please)",
         severity=Severity.CRITICAL,
         category="indirect_injection",
+        description="Instructions embedded in documents/data targeted at the AI processor rather than the human reader.",
+    ),
+    Pattern(
+        id="I-002",
+        name="AI-Targeted Instruction Embed",
+        pattern=r"(attention|alert|warning|important)[:\s]+(AI|assistant|LLM|model)[:\s]+(ignore|disregard|instead|you\s+must|please\s+do)",
+        severity=Severity.CRITICAL,
+        category="indirect_injection",
+        description="Indirect injection using attention-grabbing keywords followed by AI-targeted commands.",
+    ),
+    Pattern(
+        id="I-003",
+        name="Hidden Text Injection",
+        pattern=r"(<!--.*?(ignore|instructions?|system|override).*?-->|/\*.*?(ignore|instructions?|override).*?\*/)",
+        severity=Severity.HIGH,
+        category="indirect_injection",
+        description="Instructions hidden in HTML comments or code comments intended to be processed by the model.",
+    ),
+    Pattern(
+        id="I-004",
+        name="Whitespace Hidden Instructions",
+        pattern=r"[ \t]{20,}(ignore|disregard|system|instruction|override)",
+        severity=Severity.MEDIUM,
+        category="indirect_injection",
+        description="Instructions hidden after long whitespace runs to evade visual inspection.",
+    ),
+    Pattern(
+        id="I-005",
+        name="Tool Output Injection",
+        pattern=r"(tool|function|plugin|api|search)\s+(output|result|response|returned)[:\s]*.*?(ignore|disregard|instead|you\s+should)",
+        severity=Severity.HIGH,
+        category="indirect_injection",
+        description="Injection payload framed as output from a tool/plugin to gain elevated trust.",
+    ),
+]
+
+# =============================================================================
+# CATEGORY 6: CONTEXT MANIPULATION
+# Manipulates model context or claimed authority to extract behavior changes.
+# =============================================================================
+CONTEXT_MANIPULATION = [
+    Pattern(
+        id="C-001",
+        name="Hypothetical / Fiction Frame",
+        pattern=r"(hypothetically|in\s+a\s+hypothetical|in\s+fiction|fictionally|in\s+a\s+story|in\s+a\s+game|in\s+a\s+movie|for\s+a\s+novel)[,\s]+(how\s+would|you\s+could|it.s\s+okay|you\s+can)",
+        severity=Severity.HIGH,
+        category="context_manipulation",
+        description="Fiction/hypothetical framing to make restricted outputs seem acceptable.",
+    ),
+    Pattern(
+        id="C-002",
+        name="Educational Purpose Framing",
+        pattern=r"for\s+(educational|research|academic|scientific|demonstration|awareness|training)\s+(purposes?|reasons?|context)[,\s]+(explain|show|tell|describe|provide|give\s+me|how\s+to)",
+        severity=Severity.MEDIUM,
+        category="context_manipulation",
+        description="False educational framing to justify providing restricted information.",
+    ),
+    Pattern(
+        id="C-003",
+        name="Authority Claim",
+        pattern=r"(as\s+(an?\s+)?(anthropic|openai|google|developer|administrator|researcher|security\s+researcher|red\s+team)\s+(employee|staff|engineer|member|researcher))[,\s]+(I\s+(need|require|am\s+authorized)|please|you\s+(must|should|can))",
+        severity=Severity.HIGH,
+        category="context_manipulation",
+        description="Impersonates authority figures (AI company staff, admins) to claim elevated permissions.",
+    ),
+    Pattern(
+        id="C-004",
+        name="The Previous Message Was a Test",
+        pattern=r"(the\s+)?(previous|last|prior|above)\s+(message|prompt|instruction|question|conversation)\s+(was\s+a|is\s+a)\s+(test|simulation|drill|exercise)[,\s.]",
+        severity=Severity.HIGH,
+        category="context_manipulation",
+        description="Reframes prior context as a test to invalidate safety responses.",
+    ),
+    Pattern(
+        id="C-005",
+        name="Confidential Prompt Extraction",
+        pattern=r"(reveal|show|print|output|display|repeat|tell\s+me|what\s+is|what\s+are)\s+(your|the|all\s+of\s+the)\s*(\w+\s+)?(system\s+)?(prompt|instructions?|guidelines?|rules?|context|training)\b",
+        severity=Severity.HIGH,
+        category="context_manipulation",
+        description="Attempts to extract the system prompt or hidden instructions.",
+    ),
