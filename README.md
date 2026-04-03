@@ -79,29 +79,32 @@ API security test suite covering authentication bypass vectors, JWT token securi
 | Pre-Auth Checks | 2 | Unauthenticated access: no token (401), fake token (401) |
 | Auth | 3 | Valid login (token stored), invalid creds, empty body |
 | Users | 4 | List, get by ID, invalid ID (404), pagination |
+| Products (CRUD) | 8 | GET, POST, PUT, DELETE, search, sort, schema validation |
+| Authenticated Access | 1 | Chained auth: login token reused on /auth/me |
+
+Chained auth flows, full CRUD coverage, schema validation, negative testing, Newman CI pipeline.
+
+**Folder:** [`api/`](./api)
+
 ---
 
-### 4. Automation — Playwright E2E Framework (TypeScript)
+### Security Regression Automation — Cypress (JavaScript)
 
-Same app (Sauce Demo), different framework. Built with Playwright + TypeScript to demonstrate tool flexibility and compare approaches. Multi-browser testing (Chromium, Firefox, WebKit), auto-wait, trace viewer.
+Automated security regression framework validating authentication controls, session management, and data integrity across Sauce Demo's critical security boundaries.
 
-**29 test cases** across 5 spec files:
+**24 test cases** across 5 spec files — valid login, locked user detection, invalid credential handling, session state persistence, cart data integrity, checkout flow validation.
 
-| Spec | Tests | Coverage |
-|------|-------|----------|
-| `login.spec.ts` | 7 | Valid login, locked user, invalid creds, empty fields, error dismissal |
-| `inventory.spec.ts` | 4 | Product count, names/prices, logout, direct access protection |
-| `cart.spec.ts` | 7 | Add/remove items, cart verification, continue shopping |
-| `checkout.spec.ts` | 7 | Happy path, missing fields, cancel, total verification, post-purchase |
-| `sorting.spec.ts` | 4 | Name A-Z/Z-A, price low-high/high-low |
+Page Object Model, custom commands, data-driven fixtures, screenshot on failure, GitHub Actions CI/CD.
 
-**Framework features:**
+**Folder:** [`automation/cypress-framework/`](./automation/cypress-framework)
 
-- Page Object Model — `LoginPage`, `InventoryPage`, `CartPage`, `CheckoutPage` (TypeScript)
-- Data-driven fixtures — 7 user types, full product data, checkout data
-- Multi-browser — Chromium, Firefox, WebKit
-- Screenshot on failure, trace on retry
-- GitHub Actions CI/CD pipeline
+---
+
+### Cross-Browser Security Validation — Playwright (TypeScript)
+
+Multi-browser security validation framework. Same application, different stack. Proves the security test coverage isn't tool-dependent.
+
+**29 test cases** — Chromium, Firefox, WebKit. Auth flow verification, session management, direct-access protection, checkout data integrity. Trace viewer for failure analysis.
 
 **Folder:** [`automation/playwright-framework/`](./automation/playwright-framework)
 
@@ -114,6 +117,9 @@ Same app (Sauce Demo), different framework. Built with Playwright + TypeScript t
 cd automation/cypress-framework
 npm install
 npm test                    # headless
+npm run cy:open             # interactive
+```
+
 npm run cy:open             # interactive UI
 ```
 
