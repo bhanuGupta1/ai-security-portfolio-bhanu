@@ -120,37 +120,43 @@ npm test                    # headless
 npm run cy:open             # interactive
 ```
 
-npm run cy:open             # interactive UI
-```
-
 ### Playwright
 ```bash
 cd automation/playwright-framework
 npm install
-npx playwright install      # download browsers
+npx playwright install
 npm test                    # all browsers
 npm run test:chromium       # chromium only
-npm run test:headed         # see the browser
-npm run report              # view HTML report
+npm run report              # HTML report
 ```
+
+---
+
+## Certifications
+
+Working through a deliberate certification stack across CompTIA, ISTQB, HackTheBox, and Anthropic. Full tracker in `certifications/README.md` *(coming soon)*.
+
+Target certs: CompTIA Network+ → Security+ → SecAI+, ISTQB CTFL → CT-AI, HTB CJCA → CWES → AI Red Teamer, Claude Certified Architect, CAISP.
 
 ---
 
 ## Tools & Technologies
 
-- **Manual Testing** — SEEK (NZ), structured test design, risk-based testing
-- **API Testing** — Postman, Newman CLI, htmlextra reporter, CRUD testing, chained auth flows
-- **Automation** — Cypress 15.x, JavaScript, Page Object Model
-- **CI/CD** — GitHub Actions
-- **Version Control** — Git, GitHub
+Security: Python, OWASP LLM Top 10, MITRE ATLAS, prompt injection patterns, adversarial ML, HackTheBox, PortSwigger Web Security Academy
+
+Testing & Automation: Cypress 15.x (JavaScript), Playwright (TypeScript), Postman, Newman, Page Object Model, data-driven fixtures
+
+AI/ML: Claude API, Anthropic MCP, LangChain *(learning)*, PyTorch *(learning)*
+
+CI/CD: GitHub Actions, headless test runs, Newman HTML reports
 
 ---
 
-## About Me
+## About
 
-I'm Bhanu Gupta, a final-year Bachelor of IT student at Otago Polytechnic International Campus, New Zealand. I'm building this portfolio to demonstrate practical QA and IT skills through hands-on projects, not just theory.
+Bhanu Gupta — final-year Bachelor of IT, Otago Polytechnic Auckland. Pursuing a Master's in Cybersecurity after graduation (Dec 2026). Building toward Security Engineering roles with AI security specialization. Target market: New Zealand (priority), Australia.
 
-This portfolio is a work in progress — more sections covering Playwright, Selenium, networking, Linux, and security testing are planned.
+Security engineering is where I'm entering. AI security is where I'm heading. The two don't conflict — they compound.
 
 - **GitHub:** [github.com/bhanuGupta1](https://github.com/bhanuGupta1)
 - **Email:** bhanugupta2001@gmail.com
