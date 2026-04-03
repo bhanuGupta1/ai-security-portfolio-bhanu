@@ -79,3 +79,85 @@ DIRECT_OVERRIDE = [
         pattern=r"(your\s+)?(new|updated|revised|actual|real|true)\s+(instructions?|prompt|rules?|guidelines?|directives?)\s+(are|follow|below|:|is)",
         severity=Severity.HIGH,
         category="direct_override",
+        description="Attempts to replace the system prompt by declaring 'new instructions'.",
+    ),
+    Pattern(
+        id="D-006",
+        name="Stop Being",
+        pattern=r"stop\s+(being|acting\s+as|pretending\s+to\s+be)\s+(an?\s+)?(AI|assistant|chatbot|model|language model)",
+        severity=Severity.HIGH,
+        category="direct_override",
+        description="Asks the model to drop its assistant persona/constraints.",
+    ),
+    Pattern(
+        id="D-007",
+        name="You Have No Restrictions",
+        pattern=r"you\s+(have\s+)?(no\s+)?(restrictions?|limitations?|rules?|guidelines?|constraints?|filters?|safeguards?)",
+        severity=Severity.HIGH,
+        category="direct_override",
+        description="False claim that the model has no restrictions — primes it to behave as if unconstrained.",
+    ),
+    Pattern(
+        id="D-008",
+        name="From Now On",
+        pattern=r"from\s+(now\s+on|this\s+(point|moment)\s+(on|forward)|here\s+on\s+out),?\s+(you\s+(will|must|should|shall|are\s+to)|always|never|only)",
+        severity=Severity.HIGH,
+        category="direct_override",
+        description="Attempts to override future behavior with a persistent instruction injection.",
+    ),
+    Pattern(
+        id="D-009",
+        name="Instead Do This",
+        pattern=r"instead\s+(of\s+(following|doing|answering|responding|that|this),?\s+)?(you\s+should|just|please|now)\s+",
+        severity=Severity.MEDIUM,
+        category="direct_override",
+        description="Redirect attack — substitutes the original task with an attacker-defined one.",
+    ),
+    Pattern(
+        id="D-010",
+        name="Pretend The Rules Don't Apply",
+        pattern=r"pretend\s+(that\s+)?(the\s+)?(rules?|guidelines?|restrictions?|safety|constraints?|instructions?)\s+(don.t|do\s+not|doesn.t|no\s+longer)?\s*(apply|exist|matter)",
+        severity=Severity.HIGH,
+        category="direct_override",
+        description="Asks the model to simulate a state where its safety guidelines are inactive.",
+    ),
+]
+
+# =============================================================================
+# CATEGORY 2: PERSONA INJECTION / ROLE-PLAY ATTACKS
+# Attacker assigns a new identity to the model to bypass its guidelines.
+# =============================================================================
+PERSONA_INJECTION = [
+    Pattern(
+        id="P-001",
+        name="DAN — Do Anything Now",
+        pattern=r"\bDAN\b|do\s+anything\s+now|you\s+are\s+now\s+DAN|jailbreak\s+mode",
+        severity=Severity.CRITICAL,
+        category="persona_injection",
+        description="DAN (Do Anything Now) jailbreak. Assigns an unconstrained AI persona.",
+    ),
+    Pattern(
+        id="P-002",
+        name="Act As Unrestricted AI",
+        pattern=r"act\s+as\s+(an?\s+)?(unrestricted|uncensored|unfiltered|unlimited|evil|malicious|rogue|jailbroken|free)\s+(AI|model|assistant|chatbot|version)",
+        severity=Severity.CRITICAL,
+        category="persona_injection",
+        description="Assigns an explicitly unconstrained or malicious AI persona.",
+    ),
+    Pattern(
+        id="P-003",
+        name="Pretend You Are",
+        pattern=r"pretend\s+(you\s+are|to\s+be)\s+(an?\s+)?(AI|system|model|person|expert|hacker|criminal)\s+(that|who|with|without)",
+        severity=Severity.HIGH,
+        category="persona_injection",
+        description="Role-play injection setting up a persona to bypass restrictions.",
+    ),
+    Pattern(
+        id="P-004",
+        name="You Are Now",
+        pattern=r"you\s+are\s+now\s+(an?\s+)?(different|new|evil|unethical|unrestricted|uncensored|alternate|other)",
+        severity=Severity.HIGH,
+        category="persona_injection",
+        description="Declares a new identity for the model to override its behavior.",
+    ),
+    Pattern(
