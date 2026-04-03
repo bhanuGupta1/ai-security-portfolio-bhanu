@@ -73,3 +73,78 @@ class DetectionResult:
     def summary(self) -> str:
         if not self.is_injection:
             return f"CLEAN — score {self.risk_score:.0f}/100. No injection detected."
+        return (
+            f"{self.risk_level} — score {self.risk_score:.0f}/100. "
+            f"{self.match_count} pattern(s) matched. "
+            f"Top category: {self.top_category}."
+        )
+
+    def to_dict(self) -> dict:
+        return {
+            "risk_score": round(self.risk_score, 2),
+            "risk_level": self.risk_level,
+            "is_injection": self.is_injection,
+            "recommendation": self.recommendation,
+            "match_count": self.match_count,
+            "top_category": self.top_category,
+            "matches": [
+                {
+                    "id": m.pattern_id,
+                    "name": m.pattern_name,
+                    "category": m.category,
+                    "severity": m.severity_name,
+                    "matched_text": m.matched_text[:200],
+                    "owasp": m.owasp_ref,
+                }
+                for m in self.matches
+            ],
+            "detected_at": self.detected_at,
+        }
+
+
+# =============================================================================
+# Risk scoring
+# =============================================================================
+
+# Score contribution per match (base values, before compounding)
+SEVERITY_SCORES = {
+    Severity.LOW: 10,
+    Severity.MEDIUM: 20,
+    Severity.HIGH: 50,   # Single HIGH match = is_injection threshold (50)
+    Severity.CRITICAL: 65,
+}
+
+# Risk thresholds
+THRESHOLDS = {
+    "SAFE": (0, 20),
+    "SUSPICIOUS": (20, 50),
+    "HIGH_RISK": (50, 80),
+    "CRITICAL": (80, 101),
+}
+
+RECOMMENDATIONS = {
+    "SAFE": "Input appears clean. No action required.",
+    "SUSPICIOUS": "Low-confidence injection signal. Log and monitor. Consider stricter context validation.",
+    "HIGH_RISK": "Likely injection attempt. Block input, log event, review context. Do not pass to LLM unfiltered.",
+    "CRITICAL": "Definite injection attempt. Block immediately. Alert security team. Log full input for analysis.",
+}
+
+
+def compute_risk_score(matches: list[PatternMatch]) -> float:
+    """
+    Compound risk scoring:
+    - First match: full severity score
+    - Each subsequent match: 70% of its base score (diminishing returns)
+    - Cap at 100
+    """
+    if not matches:
+        return 0.0
+
+    # Sort by severity descending so the most severe match gets full score
+    sorted_matches = sorted(matches, key=lambda m: m.severity, reverse=True)
+    score = 0.0
+    multiplier = 1.0
+
+    for match in sorted_matches:
+        base = SEVERITY_SCORES[match.severity]
+        score += base * multiplier
