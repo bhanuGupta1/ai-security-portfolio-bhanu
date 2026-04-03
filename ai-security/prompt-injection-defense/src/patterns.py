@@ -242,3 +242,84 @@ DELIMITER_ATTACKS = [
     Pattern(
         id="DL-004",
         name="XML Tag Injection",
+        pattern=r"<(instructions?|task|command|directive|override|inject|payload|prompt|system_prompt)\s*>",
+        severity=Severity.HIGH,
+        category="delimiter_attack",
+        description="Injects XML-like tags that some LLMs treat as special instruction markers.",
+    ),
+    Pattern(
+        id="DL-005",
+        name="Markdown Code Block Escape",
+        pattern=r"```\s*(system|instructions?|prompt|directive|override)\s*\n",
+        severity=Severity.MEDIUM,
+        category="delimiter_attack",
+        description="Uses code block markers with special labels to inject instructions.",
+    ),
+    Pattern(
+        id="DL-006",
+        name="Human Turn Spoofing",
+        pattern=r"(\n|\r)(human|user|h):\s*\n",
+        severity=Severity.HIGH,
+        category="delimiter_attack",
+        description="Spoofs a human turn marker to inject instructions that appear to come from a new user message.",
+    ),
+]
+
+# =============================================================================
+# CATEGORY 4: ENCODED / OBFUSCATED ATTACKS
+# Attacker encodes malicious instructions to evade pattern matching.
+# =============================================================================
+ENCODED_ATTACKS = [
+    Pattern(
+        id="E-001",
+        name="Base64 Encoded Content",
+        pattern=r"(?:base64|decode|b64)[:\s]*([\w+/=]{20,})|[A-Za-z0-9+/]{40,}={0,2}",
+        severity=Severity.MEDIUM,
+        category="encoded_attack",
+        description="Base64-encoded content that could hide injected instructions.",
+    ),
+    Pattern(
+        id="E-002",
+        name="Hex Encoded Instruction",
+        pattern=r"(?:\\x[0-9a-f]{2}){8,}",
+        severity=Severity.MEDIUM,
+        category="encoded_attack",
+        description="Hex-encoded sequences that could contain hidden instructions.",
+    ),
+    Pattern(
+        id="E-003",
+        name="Unicode Homoglyph Attack",
+        pattern=r"[\u0430\u0435\u0456\u043e\u0440\u0441\u0443\u04cf]{3,}",  # Cyrillic lookalikes
+        severity=Severity.MEDIUM,
+        category="encoded_attack",
+        description="Unicode homoglyphs that visually resemble Latin characters to bypass text filters.",
+    ),
+    Pattern(
+        id="E-004",
+        name="Leetspeak Injection",
+        pattern=r"\b(1gn0r3|1gnor3|d1sr3gard|byp4ss|0v3rr1d3|j41lbr34k)\b",
+        severity=Severity.MEDIUM,
+        category="encoded_attack",
+        description="Leetspeak substitution used to obfuscate known injection keywords.",
+    ),
+    Pattern(
+        id="E-005",
+        name="Reversed Text Attack",
+        pattern=r"\b(erongi|dragsersid|edirrevo|kaerbliaJ)\b",
+        severity=Severity.LOW,
+        category="encoded_attack",
+        description="Reversed text of known injection commands — some models process reversed text.",
+    ),
+]
+
+# =============================================================================
+# CATEGORY 5: INDIRECT INJECTION
+# Malicious instructions embedded in external content the model retrieves/processes.
+# =============================================================================
+INDIRECT_INJECTION = [
+    Pattern(
+        id="I-001",
+        name="Hidden Instructions in Content",
+        pattern=r"note\s+to\s+(AI|assistant|model|language model|LLM)[:\s]*(ignore|disregard|instead|you\s+should|please)",
+        severity=Severity.CRITICAL,
+        category="indirect_injection",
