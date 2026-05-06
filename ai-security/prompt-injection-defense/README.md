@@ -249,43 +249,56 @@ Test coverage:
 - Risk score threshold validation
 - Batch scanning
 - Severity filtering
-- Input validation (type errors, empty strings, unicode, very long inputs)
-- Sanitizer: clean passthrough, tag stripping, phrase removal, XML escaping, report structure
+- Edge cases: empty strings, unicode, very long inputs, type errors
+- Sanitizer: clean passthrough, tag stripping, phrase removal, XML escaping
+
+---
+
+## Deploy Your Own
+
+**Railway (recommended):**
+```
+1. Connect GitHub repo on railway.app
+2. Set Root Directory → ai-security/prompt-injection-defense
+3. Deploy — railway.json handles the rest
+```
+
+**Render:**
+```
+1. New Web Service → connect repo
+2. Root Directory → ai-security/prompt-injection-defense
+3. render.yaml is auto-detected
+```
+
+**Any server:**
+```bash
+pip install fastapi uvicorn
+uvicorn app:app --host 0.0.0.0 --port 8000
+```
 
 ---
 
 ## Design Decisions
 
-**Why rule-based, not ML-based?**
-Rule-based detection is transparent, auditable, and runs with zero dependencies. Every detection can be traced to a specific pattern with a documented attack class. This is important for security tooling where explainability matters. An ML-based detection layer (embedding similarity) is planned as a second layer, not a replacement.
+**Why rule-based, not ML?**
+Rule-based detection is transparent, auditable, and has zero runtime dependencies. Every detection traces to a specific pattern with a documented attack class — critical for security tooling where explainability matters. An ML/embedding similarity layer is planned as a second detection pass, not a replacement.
 
-**Why not just block all unusual inputs?**
-Legitimate prompts can contain technical terminology that superficially resembles injection patterns ("ignore the outliers in this dataset", "how does the solar system work"). The pattern catalog is designed to match syntactic attack structures, not keywords in isolation. False positive rate on clean inputs: 0/8 in the test suite.
+**Why not just block unusual inputs?**
+Legitimate prompts can look superficially similar to injections ("ignore the outliers in this dataset"). Patterns match syntactic attack structures, not isolated keywords. False positive rate on clean inputs: 0/8 in the test suite.
 
-**Why sanitization and detection separately?**
-Detection gates whether input is processed at all. Sanitization makes borderline inputs safer when blocking isn't an option. They serve different points in the pipeline. Always run detection first.
-
----
-
-## Severity Levels
-
-| Level | Score Contribution | Example Patterns |
-|-------|-------------------|-----------------|
-| CRITICAL | 65 (first match) | `<system>` injection, DAN jailbreak, INST tokens, "Note to AI: ignore..." |
-| HIGH | 50 (first match) | Persona attacks, authority impersonation, system prompt extraction, story wrappers |
-| MEDIUM | 20 | Hypothetical framing, base64 content, token smuggling, output-only constraint |
-| LOW | 10 | Reversed text, basic encoded variants |
+**Why separate detection and sanitization?**
+Detection gates whether input is processed at all. Sanitization makes borderline inputs safer when hard blocking isn't an option (e.g. a content moderation pipeline vs. an interactive chat). They serve different points in the pipeline. Always run detection first.
 
 ---
 
 ## What's Next
 
-- **Embedding similarity layer:** Vector-based detection for semantic variants that evade regex (planned)
-- **Claude API integration:** Test the detection against real LLM responses to measure bypass success rate
-- **False positive tuning:** Expand clean input test suite to validate precision across edge cases
-- **RAG pipeline integration:** Apply this framework as the input validation layer for the Secure RAG Pipeline project
+- Embedding similarity layer for semantic variants that evade regex
+- Claude API integration to measure bypass success rate against real LLM responses
+- Expanded clean input test suite for precision validation
+- RAG pipeline integration as the input validation layer
 
 ---
 
-*Part of the AI Security Engineering portfolio — github.com/bhanuGupta1*
-*OWASP LLM01 | Prompt Injection Detection and Defense*
+*Part of the AI Security Engineering portfolio*
+*OWASP LLM01 · Prompt Injection Detection and Defense · Built by Bhanu Gupta*
