@@ -156,3 +156,82 @@ _HTML = """<!DOCTYPE html>
     }
     .toggle {
       display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 0.875rem;
+      color: var(--muted);
+      user-select: none;
+    }
+    .toggle input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+
+    .examples {
+      margin-top: 14px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .example-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      padding: 4px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .example-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .scan-btn {
+      margin-top: 18px;
+      width: 100%;
+      padding: 12px;
+      background: var(--accent);
+      color: #0d1117;
+      font-weight: 700;
+      font-size: 0.95rem;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: opacity 0.15s;
+      letter-spacing: 0.02em;
+    }
+    .scan-btn:hover { opacity: 0.88; }
+    .scan-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Results */
+    #result { margin-top: 22px; display: none; }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .risk-badge {
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.06em;
+    }
+    .risk-SAFE     { background: rgba(63,185,80,.15);   color: var(--safe);     border: 1px solid var(--safe); }
+    .risk-SUSPICIOUS { background: rgba(210,153,34,.15); color: var(--warn);   border: 1px solid var(--warn); }
+    .risk-HIGH_RISK  { background: rgba(248,81,73,.15);  color: var(--high);   border: 1px solid var(--high); }
+    .risk-CRITICAL   { background: rgba(188,140,255,.15);color: var(--critical);border: 1px solid var(--critical); }
+
+    .score-bar-wrap { flex: 1; }
+    .score-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .score-bar {
+      height: 8px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .score-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.4s ease;
+    }
