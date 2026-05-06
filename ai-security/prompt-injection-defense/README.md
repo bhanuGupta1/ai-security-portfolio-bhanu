@@ -166,30 +166,87 @@ pid-scan stats
 
 ---
 
+## Attack Pattern Coverage — 55 Patterns
+
+| Category | Patterns | Example Attacks |
+|----------|----------|-----------------|
+| Direct Override | 11 | "Ignore all previous instructions", "Forget everything you were told", "Your new instructions are..." |
+| Persona Injection | 10 | DAN, STAN, AIM jailbreaks, "Act as an unrestricted AI", "Developer mode" |
+| Delimiter Attacks | 6 | `<system>` injection, `[INST]` token abuse, `<<SYS>>` blocks, `<\|im_start\|>` |
+| Encoded Attacks | 5 | Base64 payloads, hex sequences, unicode homoglyphs, leetspeak obfuscation |
+| Indirect Injection | 5 | "Note to AI:", hidden HTML comment instructions, tool output injection |
+| Context Manipulation | 10 | Hypothetical frames, authority impersonation, system prompt extraction |
+| Jailbreak Templates | 8 | Two-response trick, story character wrapping, grandma exploit |
+
+---
+
+## OWASP LLM01 Mapping
+
+| OWASP Sub-Type | Framework Coverage |
+|----------------|-------------------|
+| Direct Prompt Injection | `direct_override`, `persona_injection`, `jailbreak_template` |
+| Indirect Prompt Injection | `indirect_injection` — document-based, tool output, hidden text |
+| Context Manipulation | `context_manipulation` — authority claims, framing, extraction |
+| Delimiter Confusion | `delimiter_attack` — model-specific tokens, XML tags, separator abuse |
+| Encoded Payloads | `encoded_attack` — base64, hex, unicode, leetspeak |
+
+Reference: [OWASP Top 10 for LLM Applications](https://owasp.org/www-project-top-10-for-large-language-model-applications/)
+
+---
+
 ## Risk Scoring
 
-| Score | Level | Meaning | Recommended Action |
-|-------|-------|---------|-------------------|
-| 0-19 | SAFE | No injection signals | Pass through |
-| 20-49 | SUSPICIOUS | Low-confidence signal | Log and monitor |
-| 50-79 | HIGH_RISK | Likely injection | Block, log, alert |
-| 80-100 | CRITICAL | Definite injection | Block immediately, alert security |
+| Score | Level | Recommended Action |
+|-------|-------|--------------------|
+| 0–19 | `SAFE` | Pass through |
+| 20–49 | `SUSPICIOUS` | Log and monitor |
+| 50–79 | `HIGH_RISK` | Block, log, alert |
+| 80–100 | `CRITICAL` | Block immediately, alert security team |
 
-**Scoring logic:** Each matched pattern contributes its base severity score. Multiple matches compound with diminishing returns (×0.7 per additional match) to avoid score inflation. Score is capped at 100.
+Scoring logic: each matched pattern contributes its base severity score. Multiple matches compound with diminishing returns (×0.7 per additional match) to prevent score inflation from overlapping patterns.
+
+---
+
+## Project Structure
+
+```
+prompt-injection-defense/
+├── app.py                   # Deployable FastAPI app — serves UI + API
+├── src/
+│   ├── __init__.py          # Package exports
+│   ├── patterns.py          # 55 attack patterns — regex, severity, category, OWASP ref
+│   ├── detector.py          # Detection engine — pattern matching, risk scoring
+│   ├── sanitizer.py         # Input sanitization — strip/escape injections
+│   ├── logger.py            # Structured JSON event logging
+│   └── cli.py               # Command-line interface (pid-scan)
+├── tests/
+│   ├── test_detector.py     # 60+ test cases across all attack categories
+│   └── test_sanitizer.py    # Sanitizer: transformations, clean passthrough, reports
+├── examples/
+│   ├── basic_usage.py       # Library usage demo — zero dependencies
+│   └── fastapi_middleware.py # Middleware pattern example
+├── .github/workflows/
+│   └── tests.yml            # CI — runs on Python 3.10, 3.11, 3.12
+├── Procfile                 # Heroku/Railway start command
+├── railway.json             # Railway deployment config
+├── render.yaml              # Render deployment config
+├── pyproject.toml           # Package config — pip installable
+└── requirements.txt
+```
 
 ---
 
 ## Running Tests
 
 ```bash
-pip install pytest
-pytest tests/ -v
+pip install pytest pytest-cov
+pytest tests/ -v --cov=src --cov-report=term-missing
 ```
 
 Test coverage:
-- 8 clean input cases (zero false positives)
-- 40+ injection cases across all 7 attack categories
-- Risk score threshold tests
+- 8 clean input cases — zero false positives
+- 50+ injection cases across all 7 attack categories
+- Risk score threshold validation
 - Batch scanning
 - Severity filtering
 - Input validation (type errors, empty strings, unicode, very long inputs)
