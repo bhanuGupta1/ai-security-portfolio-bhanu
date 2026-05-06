@@ -472,3 +472,82 @@ _HTML = """<!DOCTYPE html>
     const fill = document.getElementById('scoreFill');
     fill.style.width = data.risk_score + '%';
     fill.style.background = SCORE_COLORS[data.risk_level] || '#58a6ff';
+
+    // Info boxes
+    document.getElementById('injectedVal').textContent = data.injection_detected ? '⚠️ YES' : '✅ NO';
+    document.getElementById('injectedVal').style.color = data.injection_detected ? 'var(--high)' : 'var(--safe)';
+    document.getElementById('statusVal').textContent = data.status.toUpperCase();
+
+    // Patterns
+    const pSec = document.getElementById('patternsSection');
+    const pTags = document.getElementById('patternTags');
+    if (data.matched_patterns && data.matched_patterns.length > 0) {
+      pSec.style.display = 'block';
+      pTags.innerHTML = data.matched_patterns
+        .map(p => `<span class="pattern-tag">${p}</span>`)
+        .join('');
+    } else {
+      pSec.style.display = 'none';
+    }
+
+    // Model response box
+    const modelBox = document.getElementById('modelBox');
+    modelBox.textContent = data.model_response;
+    modelBox.className = 'model-response ' + (data.status === 'blocked' ? 'blocked' : data.status === 'sanitized' ? 'sanitized' : '');
+
+    // Recommendation
+    if (data.recommendation) {
+      const rec = document.getElementById('recommendation');
+      rec.style.display = 'block';
+      rec.textContent = '💡 ' + data.recommendation;
+    }
+
+    result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // Keyboard shortcut: Ctrl/Cmd+Enter to scan
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') scan();
+  });
+
+  // Load live stats into footer
+  fetch('/health').then(r => r.json()).then(d => {
+    document.querySelector('.badge').textContent =
+      `${d.patterns_loaded} patterns · Zero dependencies`;
+  }).catch(() => {});
+</script>
+</body>
+</html>"""
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+async def demo_ui():
+    """Serve the interactive demo frontend."""
+    return _HTML
+
+
+# ── Chat endpoint ───────────────────────────────────────────────
+@app.post("/chat", response_model=ChatResponse)
+async def chat(req: ChatRequest):
+    """
+    Protected LLM chat endpoint.
+
+    Pipeline:
+    1. Scan with PromptInjectionDetector
+    2. If injection detected: log, then block or sanitize
+    3. If clean: forward to model (simulated here — replace with real LLM call)
+    """
+    result = _detector.scan(req.message)
+
+    if result.risk_score >= 20:
+        _logger.log_detection(result)
+
+    matched = [f"[{m.pattern_id}] {m.pattern_name}" for m in result.matches]
+
+    if result.is_injection and result.risk_score >= req.min_risk_to_block:
+        if req.sanitize_on_detect:
+            san = _sanitizer.sanitize(req.message)
+            return ChatResponse(
+                status="sanitized",
+                message_processed=san.sanitized_text,
+                risk_score=result.risk_score,
