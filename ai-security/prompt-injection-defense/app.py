@@ -235,3 +235,82 @@ _HTML = """<!DOCTYPE html>
       border-radius: 4px;
       transition: width 0.4s ease;
     }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 500px) { .grid2 { grid-template-columns: 1fr; } }
+
+    .info-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    .info-box .ib-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 4px; }
+    .info-box .ib-value { font-size: 0.95rem; font-weight: 600; }
+
+    .patterns-section { margin-bottom: 16px; }
+    .patterns-section h4 { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 8px; }
+    .pattern-tag {
+      display: inline-block;
+      background: rgba(248,81,73,.12);
+      border: 1px solid rgba(248,81,73,.3);
+      color: #f85149;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 0.78rem;
+      margin: 3px 3px 0 0;
+      font-family: monospace;
+    }
+
+    .model-response {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--safe);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .model-response.blocked {
+      border-left-color: var(--high);
+    }
+    .model-response.sanitized {
+      border-left-color: var(--warn);
+    }
+
+    .recommendation {
+      margin-top: 14px;
+      padding: 10px 14px;
+      background: rgba(88,166,255,.08);
+      border: 1px solid rgba(88,166,255,.2);
+      border-radius: var(--radius);
+      font-size: 0.85rem;
+      color: var(--accent);
+    }
+
+    /* Samples strip */
+    .samples-strip {
+      width: 100%;
+      max-width: 720px;
+      margin-top: 18px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .sample-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+      flex: 1 1 200px;
+    }
+    .sample-card:hover { border-color: var(--accent); color: var(--text); }
