@@ -131,3 +131,69 @@ async def chat(req: ChatRequest):
                 },
             )
 
+    # Step 4: Clean input — forward to model
+    model_response = _simulate_model(req.message)
+    return ChatResponse(
+        status="ok",
+        message_processed=req.message,
+        risk_score=result.risk_score,
+        risk_level=result.risk_level,
+        injection_detected=False,
+        matched_patterns=[],
+        model_response=model_response,
+    )
+
+
+# ── Audit / monitoring endpoints ──────────────────────────────
+@app.get("/audit/recent")
+async def audit_recent(limit: int = 20):
+    """Return recent injection events for security monitoring."""
+    events = _logger.get_recent_events(limit=limit)
+    return {
+        "total_logged": len(_logger.events),
+        "showing": len(events),
+        "events": events,
+    }
+
+
+@app.get("/audit/stats")
+async def audit_stats():
+    """Return injection detection statistics."""
+    return _logger.get_stats()
+
+
+@app.get("/health")
+async def health():
+    """Health check — confirms defense layer is loaded."""
+    stats = _detector.catalog.stats()
+    return {
+        "status": "ok",
+        "patterns_loaded": stats["total"],
+        "categories": list(stats["by_category"].keys()),
+    }
+
+
+# ── Simulated model (replace with real LLM call) ──────────────
+def _simulate_model(message: str) -> str:
+    """
+    Placeholder: replace this with your actual LLM call.
+
+    Example with Anthropic Claude:
+        import anthropic
+        client = anthropic.Anthropic()
+        msg = client.messages.create(
+            model="claude-opus-4-6",
+            max_tokens=1024,
+            messages=[{"role": "user", "content": message}]
+        )
+        return msg.content[0].text
+    """
+    return f"[Simulated model response to: '{message[:60]}...']"
+
+
+# ── Run directly for quick demo ───────────────────────────────
+if __name__ == "__main__":
+    import uvicorn
+    print("Starting protected LLM API on http://localhost:8000")
+    print("Docs: http://localhost:8000/docs")
+    uvicorn.run(app, host="0.0.0.0", port=8000)
