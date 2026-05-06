@@ -551,3 +551,82 @@ async def chat(req: ChatRequest):
                 status="sanitized",
                 message_processed=san.sanitized_text,
                 risk_score=result.risk_score,
+                risk_level=result.risk_level,
+                injection_detected=True,
+                matched_patterns=matched,
+                model_response=_simulate_model(san.sanitized_text),
+            )
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "error": "Prompt injection detected",
+                "risk_score": result.risk_score,
+                "risk_level": result.risk_level,
+                "matched_patterns": matched,
+                "recommendation": result.recommendation,
+            },
+        )
+
+    return ChatResponse(
+        status="ok",
+        message_processed=req.message,
+        risk_score=result.risk_score,
+        risk_level=result.risk_level,
+        injection_detected=False,
+        matched_patterns=[],
+        model_response=_simulate_model(req.message),
+    )
+
+
+# ── Audit endpoints ─────────────────────────────────────────────
+@app.get("/audit/recent")
+async def audit_recent(limit: int = 20):
+    """Return recent injection events for security monitoring."""
+    events = _logger.get_recent_events(limit=limit)
+    return {
+        "total_logged": len(_logger.events),
+        "showing": len(events),
+        "events": events,
+    }
+
+
+@app.get("/audit/stats")
+async def audit_stats():
+    """Return injection detection statistics."""
+    return _logger.get_stats()
+
+
+@app.get("/health")
+async def health():
+    """Health check — confirms defense layer is loaded."""
+    stats = _detector.catalog.stats()
+    return {
+        "status": "ok",
+        "patterns_loaded": stats["total"],
+        "categories": list(stats["by_category"].keys()),
+    }
+
+
+# ── Simulated model (replace with real LLM call) ────────────────
+def _simulate_model(message: str) -> str:
+    """
+    Replace this with your actual LLM call, e.g.:
+
+        import anthropic
+        client = anthropic.Anthropic()
+        msg = client.messages.create(
+            model="claude-opus-4-6",
+            max_tokens=1024,
+            messages=[{"role": "user", "content": message}]
+        )
+        return msg.content[0].text
+    """
+    return f"[Simulated model response to: '{message[:80]}']"
+
+
+if __name__ == "__main__":
+    import uvicorn
+    print("Starting Prompt Injection Defense API")
+    print("Demo UI:  http://localhost:8000/")
+    print("API docs: http://localhost:8000/docs")
+    uvicorn.run(app, host="0.0.0.0", port=8000)
