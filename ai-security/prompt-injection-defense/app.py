@@ -393,3 +393,82 @@ _HTML = """<!DOCTYPE html>
 
 <div class="samples-strip" id="samplesStrip"></div>
 
+<footer>
+  <a href="/docs" target="_blank">API Docs (Swagger)</a> ·
+  <a href="/audit/recent" target="_blank">Audit Log</a> ·
+  <a href="/health" target="_blank">Health</a>
+</footer>
+
+<script>
+  function setExample(text) {
+    document.getElementById('msg').value = text;
+    document.getElementById('msg').focus();
+  }
+
+  const SCORE_COLORS = {
+    SAFE:       '#3fb950',
+    SUSPICIOUS: '#d29922',
+    HIGH_RISK:  '#f85149',
+    CRITICAL:   '#bc8cff',
+  };
+
+  async function scan() {
+    const msg = document.getElementById('msg').value.trim();
+    if (!msg) return;
+
+    const btn = document.getElementById('scanBtn');
+    btn.disabled = true;
+    btn.textContent = 'Scanning…';
+
+    const sanitize = document.getElementById('sanitize').checked;
+    const highOnly = document.getElementById('highOnly').checked;
+
+    try {
+      const res = await fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: msg,
+          sanitize_on_detect: sanitize,
+          min_risk_to_block: highOnly ? 70 : 50,
+        }),
+      });
+
+      let data;
+      if (res.ok) {
+        data = await res.json();
+      } else {
+        const err = await res.json();
+        data = {
+          status: 'blocked',
+          risk_score: err.detail?.risk_score ?? 100,
+          risk_level: err.detail?.risk_level ?? 'CRITICAL',
+          injection_detected: true,
+          matched_patterns: err.detail?.matched_patterns ?? [],
+          message_processed: msg,
+          model_response: '🚫 Blocked — injection detected.',
+          recommendation: err.detail?.recommendation ?? 'Block this request.',
+        };
+      }
+
+      renderResult(data);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '⚡ Scan for Injection';
+    }
+  }
+
+  function renderResult(data) {
+    const result = document.getElementById('result');
+    result.style.display = 'block';
+
+    // Risk badge
+    const badge = document.getElementById('riskBadge');
+    badge.className = 'risk-badge risk-' + data.risk_level;
+    badge.textContent = data.risk_level.replace('_', ' ');
+
+    // Score bar
+    document.getElementById('scoreLabel').textContent = `Risk score: ${Math.round(data.risk_score)} / 100`;
+    const fill = document.getElementById('scoreFill');
+    fill.style.width = data.risk_score + '%';
+    fill.style.background = SCORE_COLORS[data.risk_level] || '#58a6ff';
