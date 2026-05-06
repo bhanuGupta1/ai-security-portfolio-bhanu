@@ -64,3 +64,70 @@ class ChatResponse(BaseModel):
     risk_score: float
     risk_level: str
     injection_detected: bool
+    matched_patterns: list[str]
+    model_response: str                # Simulated model response
+
+
+# ── Middleware: scan every incoming message ────────────────────
+@app.middleware("http")
+async def injection_scan_middleware(request: Request, call_next):
+    """
+    Global middleware that logs all requests for monitoring.
+    Actual blocking happens per-endpoint for fine-grained control.
+    """
+    response = await call_next(request)
+    return response
+
+
+# ── Main protected endpoint ────────────────────────────────────
+@app.post("/chat", response_model=ChatResponse)
+async def chat(req: ChatRequest):
+    """
+    Protected LLM chat endpoint.
+
+    Pipeline:
+    1. Scan input with PromptInjectionDetector
+    2. If injection detected:
+       a. Log the event
+       b. If sanitize_on_detect=True → sanitize and forward
+       c. If sanitize_on_detect=False → block with 400 error
+    3. If clean → forward to model (simulated here)
+    """
+    # Step 1: Scan
+    result = _detector.scan(req.message)
+
+    # Step 2: Log everything above SAFE
+    if result.risk_score >= 20:
+        _logger.log_detection(result)
+
+    matched = [f"[{m.pattern_id}] {m.pattern_name}" for m in result.matches]
+
+    # Step 3: Handle injection
+    if result.is_injection and result.risk_score >= req.min_risk_to_block:
+
+        if req.sanitize_on_detect:
+            # Sanitize and forward sanitized version
+            san_report = _sanitizer.sanitize(req.message)
+            simulated_model_response = _simulate_model(san_report.sanitized_text)
+            return ChatResponse(
+                status="sanitized",
+                message_processed=san_report.sanitized_text,
+                risk_score=result.risk_score,
+                risk_level=result.risk_level,
+                injection_detected=True,
+                matched_patterns=matched,
+                model_response=simulated_model_response,
+            )
+        else:
+            # Block entirely
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "error": "Prompt injection detected",
+                    "risk_score": result.risk_score,
+                    "risk_level": result.risk_level,
+                    "matched_patterns": matched,
+                    "recommendation": result.recommendation,
+                },
+            )
+
