@@ -121,3 +121,65 @@ class AttackEvaluator:
 
         Args:
             images: List of image tensors (each shape: 1×C×H×W or C×H×W)
+            labels: List of label tensors (each shape: 1 or scalar)
+            attacks: Which attacks to run — ["FGSM", "PGD"] (default: both)
+
+        Returns:
+            Dict mapping attack name → list of EpsilonResult (one per epsilon)
+        """
+        if not images:
+            raise ValueError("No images provided for evaluation.")
+        attacks = attacks or ["FGSM", "PGD"]
+        report: dict[str, list[EpsilonResult]] = {}
+
+        if "FGSM" in attacks:
+            report["FGSM"] = [
+                self._run_attack_single(FGSM, eps, images, labels)
+                for eps in self.epsilons
+            ]
+
+        if "PGD" in attacks:
+            report["PGD"] = [
+                self._run_attack_single(
+                    PGD, eps, images, labels,
+                    n_steps=self.pgd_steps, random_init=True,
+                )
+                for eps in self.epsilons
+            ]
+
+        return report
+
+    @staticmethod
+    def print_report(report: dict[str, list[EpsilonResult]]) -> None:
+        """Print a formatted attack success rate table."""
+        print("\n" + "=" * 72)
+        print("  ADVERSARIAL ATTACK EVALUATION — Transport CV Model")
+        print("=" * 72)
+        print(f"  {'Attack':<10} {'ε':>8} {'Success':>10} {'Conf Drop':>12} {'‖δ‖∞':>10}")
+        print("  " + "-" * 54)
+
+        for attack_name, results in report.items():
+            for r in results:
+                bar = "█" * int(r.success_rate * 20)
+                print(
+                    f"  {attack_name:<10} {r.epsilon:>8.3f} "
+                    f"{r.success_rate:>9.1%} "
+                    f"{r.avg_confidence_drop:>12.4f} "
+                    f"{r.avg_perturbation_norm:>10.4f}  {bar}"
+                )
+            print()
+
+        print("=" * 72)
+        print(
+            "  ε = perturbation budget (L-inf). "
+            "‖δ‖∞ = actual max pixel change.\n"
+        )
+
+    @staticmethod
+    def to_json(report: dict[str, list[EpsilonResult]]) -> str:
+        """Serialise the full report to JSON."""
+        data = {
+            attack: [r.to_dict() for r in results]
+            for attack, results in report.items()
+        }
+        return json.dumps(data, indent=2)
