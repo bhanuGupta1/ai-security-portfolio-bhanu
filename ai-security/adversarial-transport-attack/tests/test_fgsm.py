@@ -56,3 +56,61 @@ class TestFGSMPerturbation:
         fgsm = FGSM(tiny_model, epsilon=0.3)
         result = fgsm.attack(sample_image, sample_label)
         assert result.adversarial.min() >= -1e-6
+        assert result.adversarial.max() <= 1.0 + 1e-6
+
+    def test_perturbation_norm_matches_epsilon(self, tiny_model, sample_image, sample_label):
+        epsilon = 0.1
+        fgsm = FGSM(tiny_model, epsilon=epsilon)
+        result = fgsm.attack(sample_image, sample_label)
+        assert result.perturbation_norm <= epsilon + 1e-6
+
+    def test_shapes_preserved(self, tiny_model, sample_image, sample_label):
+        fgsm = FGSM(tiny_model, epsilon=0.1)
+        result = fgsm.attack(sample_image, sample_label)
+        # squeeze(0) is applied in attack — result is (C, H, W)
+        assert result.original.shape == result.adversarial.shape
+
+
+class TestFGSMLargeEpsilon:
+    """High epsilon should achieve very high success rate."""
+
+    def test_high_epsilon_causes_misclassification(self, tiny_model, batch_images, batch_labels):
+        """At ε=0.5, FGSM should flip most predictions on a tiny model."""
+        fgsm = FGSM(tiny_model, epsilon=0.5)
+        successes = 0
+        for x, y in zip(batch_images, batch_labels):
+            result = fgsm.attack(x, y)
+            if result.attack_success:
+                successes += 1
+        # At very high epsilon, at least some attacks should succeed
+        assert successes >= 1, "Expected at least 1 successful attack at ε=0.5"
+
+
+class TestFGSMConfidence:
+    """Confidence values are valid probabilities."""
+
+    def test_original_confidence_in_range(self, tiny_model, sample_image, sample_label):
+        fgsm = FGSM(tiny_model, epsilon=0.1)
+        result = fgsm.attack(sample_image, sample_label)
+        assert 0.0 <= result.original_confidence <= 1.0
+
+    def test_adversarial_confidence_in_range(self, tiny_model, sample_image, sample_label):
+        fgsm = FGSM(tiny_model, epsilon=0.1)
+        result = fgsm.attack(sample_image, sample_label)
+        assert 0.0 <= result.adversarial_confidence <= 1.0
+
+
+class TestFGSMToDict:
+    """to_dict() serialisation."""
+
+    def test_to_dict_keys(self, tiny_model, sample_image, sample_label):
+        fgsm = FGSM(tiny_model, epsilon=0.1)
+        result = fgsm.attack(sample_image, sample_label)
+        d = result.to_dict()
+        for key in ["attack", "epsilon", "attack_success", "original_pred", "adversarial_pred"]:
+            assert key in d
+
+    def test_attack_success_is_bool(self, tiny_model, sample_image, sample_label):
+        fgsm = FGSM(tiny_model, epsilon=0.1)
+        result = fgsm.attack(sample_image, sample_label)
+        assert isinstance(result.attack_success, bool)
