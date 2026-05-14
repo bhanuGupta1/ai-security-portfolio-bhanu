@@ -128,3 +128,68 @@ ATLAS_MAPPINGS: list[ATLASEntry] = [
             "public model to develop and test adversarial examples offline before "
             "deploying them against the production system."
         ),
+        relevance=(
+            "Transport CV models (GTSRB classifiers, pedestrian detectors) are "
+            "widely published on model hubs. An adversary downloads the public "
+            "architecture, trains attacks locally, then deploys physical perturbations "
+            "against the production AV fleet — with zero direct model access."
+        ),
+        mitigations=[
+            "Model obfuscation (don't publish exact architecture/weights)",
+            "Watermarking deployed models for traceability",
+            "Transfer attack hardening (robustness to black-box attacks)",
+        ],
+    ),
+    ATLASEntry(
+        tactic="Exfiltration",
+        tactic_id="ATA0010",
+        technique="Invert ML Model",
+        technique_id="AML.T0024",
+        subtechnique=None,
+        subtechnique_id=None,
+        description=(
+            "Model inversion — using adversarial techniques to extract information "
+            "about training data from model outputs. In transport contexts, training "
+            "data may include proprietary route maps, pedestrian behaviour patterns, "
+            "or infrastructure classifications."
+        ),
+        relevance=(
+            "Beyond misclassification, adversarial probing can expose what "
+            "data the transport CV model was trained on — relevant to privacy "
+            "and national security when the model encodes infrastructure detail."
+        ),
+        mitigations=[
+            "Differential privacy during training",
+            "Output perturbation (add noise to logits/confidences)",
+            "Limit API access and rate-limit inference endpoints",
+        ],
+    ),
+]
+
+
+def print_atlas_report() -> None:
+    """Print a formatted MITRE ATLAS mapping table."""
+    print("\n" + "=" * 80)
+    print("  MITRE ATLAS MAPPING — Adversarial Attacks on Transport AI")
+    print("=" * 80)
+
+    for i, entry in enumerate(ATLAS_MAPPINGS, 1):
+        sub = f" → {entry.subtechnique}" if entry.subtechnique else ""
+        print(f"\n  [{i}] {entry.tactic_id} / {entry.technique_id}")
+        print(f"      Tactic    : {entry.tactic}")
+        print(f"      Technique : {entry.technique}{sub}")
+        print(f"      Relevance : {entry.relevance[:120]}...")
+        print(f"      Mitigations:")
+        for m in entry.mitigations[:2]:
+            print(f"        • {m}")
+
+    print("\n" + "=" * 80)
+    print("  Full reference: https://atlas.mitre.org/\n")
+
+
+def get_mapping_by_technique(technique_id: str) -> ATLASEntry | None:
+    """Look up an ATLAS entry by technique ID (e.g. 'AML.T0043')."""
+    return next(
+        (e for e in ATLAS_MAPPINGS if e.technique_id == technique_id),
+        None,
+    )
