@@ -60,3 +60,64 @@ class PGD(AdversarialAttack):
         x: torch.Tensor,
         y: torch.Tensor,
         criterion: nn.Module | None = None,
+    ) -> AttackResult:
+        """
+        Run PGD attack on a single image.
+
+        Args:
+            x:         Clean input tensor, shape (1, C, H, W), values in [0, 1]
+            y:         True class label tensor, shape (1,)
+            criterion: Loss function (default: CrossEntropyLoss)
+
+        Returns:
+            AttackResult with original, adversarial, predictions, and metrics
+        """
+        if criterion is None:
+            criterion = nn.CrossEntropyLoss()
+
+        orig_pred, orig_conf = self.predict(x)
+
+        # Initialise adversarial example
+        if self.random_init:
+            # Random start within L-inf epsilon-ball
+            delta = torch.empty_like(x).uniform_(-self.epsilon, self.epsilon)
+            x_adv = torch.clamp(x + delta, 0.0, 1.0).detach()
+        else:
+            x_adv = x.clone().detach()
+
+        # PGD iterations
+        for _ in range(self.n_steps):
+            x_adv.requires_grad_(True)
+
+            self.model.eval()
+            output = self.model(x_adv)
+            loss = criterion(output, y)
+
+            self.model.zero_grad()
+            loss.backward()
+
+            with torch.no_grad():
+                # Gradient step
+                grad_sign = x_adv.grad.sign()
+                x_adv = x_adv + self.step_size * grad_sign
+
+                # Project back onto L-inf epsilon-ball centred at x
+                delta = torch.clamp(x_adv - x, -self.epsilon, self.epsilon)
+                x_adv = torch.clamp(x + delta, 0.0, 1.0).detach()
+
+        adv_pred, adv_conf = self.predict(x_adv)
+        perturbation_norm = (x_adv - x).abs().max().item()
+
+        return AttackResult(
+            original=x.detach().squeeze(0),
+            adversarial=x_adv.detach().squeeze(0),
+            original_pred=orig_pred.item(),
+            adversarial_pred=adv_pred.item(),
+            original_confidence=orig_conf.item(),
+            adversarial_confidence=adv_conf.item(),
+            perturbation_norm=perturbation_norm,
+            attack_success=(orig_pred.item() != adv_pred.item()),
+            epsilon=self.epsilon,
+            attack_name=f"PGD-{self.n_steps}",
+            n_iterations=self.n_steps,
+        )
