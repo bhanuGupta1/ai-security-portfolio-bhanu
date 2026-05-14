@@ -63,3 +63,68 @@ ATLAS_MAPPINGS: list[ATLASEntry] = [
         mitigations=[
             "Adversarial training (include adversarial examples in training set)",
             "Model hardening with certified defenses",
+            "Input preprocessing (feature squeezing, JPEG compression)",
+            "Ensemble models — harder to craft universal perturbations",
+        ],
+    ),
+    ATLASEntry(
+        tactic="ML Attack Staging",
+        tactic_id="ATA0000",
+        technique="Craft Adversarial Data",
+        technique_id="AML.T0043",
+        subtechnique="Physical Adversarial Examples",
+        subtechnique_id="AML.T0043.001",
+        description=(
+            "Adversarial perturbations applied to physical objects in the real "
+            "world — printed on traffic signs, road markings, or worn on clothing. "
+            "The attack persists across cameras, lighting conditions, and viewpoints."
+        ),
+        relevance=(
+            "The perturbations demonstrated here (ε ≤ 0.05) translate directly "
+            "to printable adversarial stickers on physical traffic signs. This is "
+            "the key transport infrastructure threat — stop signs misclassified as "
+            "speed limit signs by AV perception stacks."
+        ),
+        mitigations=[
+            "Physical security of traffic infrastructure (tamper-evident signage)",
+            "Multi-sensor fusion (don't rely solely on visual CV)",
+            "Anomaly detection for unusual model confidence patterns",
+            "Regular model auditing with adversarial test sets",
+        ],
+    ),
+    ATLASEntry(
+        tactic="Impact",
+        tactic_id="ATA0009",
+        technique="Evade ML Model",
+        technique_id="AML.T0015",
+        subtechnique=None,
+        subtechnique_id=None,
+        description=(
+            "Adversary modifies input to cause the ML model to misclassify it. "
+            "Evasion differs from poisoning — it occurs at inference time against "
+            "an already-deployed model, with no modification to the model itself."
+        ),
+        relevance=(
+            "FGSM and PGD are evasion attacks: the transport CV model is unmodified. "
+            "The adversary controls only the input (the image/sign). In AV systems, "
+            "successful evasion causes dangerous misclassification in real time."
+        ),
+        mitigations=[
+            "Certified robustness guarantees (randomised smoothing)",
+            "Adversarial detection classifiers as pre-filter",
+            "Confidence thresholding — reject low-confidence predictions",
+            "Human-in-the-loop for safety-critical decisions",
+        ],
+    ),
+    ATLASEntry(
+        tactic="Reconnaissance",
+        tactic_id="ATA0001",
+        technique="Search for Victim's Publicly Available Research Materials",
+        technique_id="AML.T0000",
+        subtechnique="Pre-Trained Models",
+        subtechnique_id="AML.T0000.001",
+        description=(
+            "Adversary locates and downloads the victim's ML model or a similar "
+            "public model to develop and test adversarial examples offline before "
+            "deploying them against the production system."
+        ),
