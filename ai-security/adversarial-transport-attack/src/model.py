@@ -87,3 +87,92 @@ def load_model(
         architecture: "transport_cnn" | "resnet18"
         n_classes:    Number of output classes (43 for GTSRB)
         pretrained:   If True and architecture="resnet18", load ImageNet weights
+        weights_path: Path to saved state_dict (.pt file)
+        device:       "cpu" | "cuda" | "mps"
+
+    Returns:
+        nn.Module in eval mode on the specified device
+    """
+    if architecture == "transport_cnn":
+        model = TransportCNN(n_classes=n_classes)
+
+    elif architecture == "resnet18":
+        try:
+            from torchvision import models
+            if pretrained:
+                model = models.resnet18(weights=models.ResNet18_Weights.IMAGENET1K_V1)
+            else:
+                model = models.resnet18(weights=None)
+            # Replace final layer for target class count
+            model.fc = nn.Linear(model.fc.in_features, n_classes)
+        except ImportError:
+            raise ImportError(
+                "torchvision is required for ResNet-18. "
+                "Install: pip install torchvision"
+            )
+    else:
+        raise ValueError(
+            f"Unknown architecture '{architecture}'. "
+            "Choose 'transport_cnn' or 'resnet18'."
+        )
+
+    if weights_path is not None:
+        state = torch.load(weights_path, map_location=device)
+        model.load_state_dict(state)
+
+    model = model.to(device)
+    model.eval()
+    return model
+
+
+# ── GTSRB class labels ─────────────────────────────────────────────────────
+GTSRB_CLASSES = {
+    0: "Speed limit (20km/h)",
+    1: "Speed limit (30km/h)",
+    2: "Speed limit (50km/h)",
+    3: "Speed limit (60km/h)",
+    4: "Speed limit (70km/h)",
+    5: "Speed limit (80km/h)",
+    6: "End of speed limit (80km/h)",
+    7: "Speed limit (100km/h)",
+    8: "Speed limit (120km/h)",
+    9: "No passing",
+    10: "No passing for vehicles over 3.5t",
+    11: "Right-of-way at next intersection",
+    12: "Priority road",
+    13: "Yield",
+    14: "Stop",
+    15: "No vehicles",
+    16: "Vehicles over 3.5t prohibited",
+    17: "No entry",
+    18: "General caution",
+    19: "Dangerous curve (left)",
+    20: "Dangerous curve (right)",
+    21: "Double curve",
+    22: "Bumpy road",
+    23: "Slippery road",
+    24: "Road narrows (right)",
+    25: "Road work",
+    26: "Traffic signals",
+    27: "Pedestrians",
+    28: "Children crossing",
+    29: "Bicycles crossing",
+    30: "Beware of ice/snow",
+    31: "Wild animals crossing",
+    32: "End of all speed and passing limits",
+    33: "Turn right ahead",
+    34: "Turn left ahead",
+    35: "Ahead only",
+    36: "Go straight or right",
+    37: "Go straight or left",
+    38: "Keep right",
+    39: "Keep left",
+    40: "Roundabout mandatory",
+    41: "End of no passing",
+    42: "End of no passing (3.5t)",
+}
+
+
+def class_name(label: int) -> str:
+    """Return human-readable class name for a GTSRB label."""
+    return GTSRB_CLASSES.get(label, f"Class {label}")
