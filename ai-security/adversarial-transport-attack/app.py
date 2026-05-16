@@ -169,3 +169,88 @@ _HTML = """<!DOCTYPE html>
     .audit-fail{background:rgba(248,81,73,.15);color:var(--high)}
 
     /* Stat cards */
+    .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:24px}
+    @media(max-width:700px){.stats-row{grid-template-columns:repeat(2,1fr)}}
+    .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;text-align:center}
+    .stat-val{font-size:1.8rem;font-weight:700;color:var(--accent)}
+    .stat-label{font-size:.72rem;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.06em}
+
+    footer{margin-top:40px;color:var(--muted);font-size:.75rem;text-align:center}
+    footer a{color:var(--accent);text-decoration:none}
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Adversarial <span>Transport</span> Attack</h1>
+  <p class="sub">Real-time FGSM &amp; PGD adversarial attacks on transport CV systems</p>
+  <span class="badge">OWASP ML01</span>
+  <span class="badge">MITRE ATLAS AML.T0043</span>
+  <span class="badge">43-class GTSRB</span>
+</header>
+
+<!-- Stats row -->
+<div class="stats-row" id="statsRow">
+  <div class="stat-card"><div class="stat-val" id="statAttacks">0</div><div class="stat-label">Attacks Run</div></div>
+  <div class="stat-card"><div class="stat-val" id="statSuccess">—</div><div class="stat-label">Success Rate</div></div>
+  <div class="stat-card"><div class="stat-val" id="statPatterns">43</div><div class="stat-label">Sign Classes</div></div>
+  <div class="stat-card"><div class="stat-val" id="statAvgDrop">—</div><div class="stat-label">Avg Conf Drop</div></div>
+</div>
+
+<div class="grid grid-2" style="margin-top:16px">
+
+  <!-- Attack Controls -->
+  <div class="card">
+    <div class="card-title">Attack Simulator</div>
+
+    <label>Attack Type</label>
+    <select id="attackType">
+      <option value="FGSM">FGSM — Fast Gradient Sign Method (single step)</option>
+      <option value="PGD">PGD — Projected Gradient Descent (iterative)</option>
+    </select>
+
+    <label>Epsilon (ε) — perturbation budget: <strong id="epsVal">0.03</strong></label>
+    <input type="range" id="epsilon" min="0.001" max="0.5" step="0.001" value="0.03" oninput="document.getElementById('epsVal').textContent=parseFloat(this.value).toFixed(3)"/>
+    <div class="range-row"><span>0.001 (invisible)</span><span>0.5 (visible)</span></div>
+
+    <label id="pgdLabel">PGD Steps: <strong id="stepsVal">40</strong></label>
+    <input type="range" id="pgdSteps" min="5" max="100" step="5" value="40" oninput="document.getElementById('stepsVal').textContent=this.value"/>
+
+    <button class="btn" id="runBtn" onclick="runAttack()">⚡ Run Attack</button>
+    <button class="btn btn-sweep" id="sweepBtn" onclick="runSweep()" style="margin-top:8px">📊 Run Epsilon Sweep</button>
+  </div>
+
+  <!-- Attack Results -->
+  <div class="card">
+    <div class="card-title">Attack Result</div>
+    <div id="resultEmpty" style="color:var(--muted);font-size:.875rem;padding:40px 0;text-align:center">
+      Run an attack to see results
+    </div>
+    <div id="resultPanel" class="result-hidden">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="risk-badge" id="riskBadge">—</div>
+        <div>
+          <div style="font-size:.78rem;color:var(--muted)" id="attackLabel">—</div>
+          <div style="font-size:.9rem;font-weight:600" id="successLabel">—</div>
+        </div>
+      </div>
+
+      <div class="info-row">
+        <div class="info-box"><div class="ib-label">Original Class</div><div class="ib-value" id="origClass">—</div></div>
+        <div class="info-box"><div class="ib-label">Adversarial Class</div><div class="ib-value" id="advClass">—</div></div>
+        <div class="info-box"><div class="ib-label">Conf Drop</div><div class="ib-value" id="confDrop">—</div></div>
+        <div class="info-box"><div class="ib-label">‖δ‖∞</div><div class="ib-value" id="pertNorm">—</div></div>
+      </div>
+
+      <div class="img-row" id="imgRow">
+        <div class="img-box">
+          <div class="il">Original</div>
+          <img id="imgOrig" src="" alt="original"/>
+          <div class="pred">Pred: <span id="predOrig">—</span></div>
+          <div class="pred" style="font-size:.72rem" id="confOrig">—</div>
+        </div>
+        <div class="img-box">
+          <div class="il">Adversarial</div>
+          <img id="imgAdv" src="" alt="adversarial"/>
+          <div class="pred">Pred: <span id="predAdv">—</span></div>
+          <div class="pred" style="font-size:.72rem" id="confAdv">—</div>
