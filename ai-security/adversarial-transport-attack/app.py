@@ -511,3 +511,88 @@ async def api_attack(req: AttackRequest):
 
     # Generate PNG images
     orig_3d = result.original if result.original.dim() == 3 else result.original.squeeze(0)
+    adv_3d = result.adversarial if result.adversarial.dim() == 3 else result.adversarial.squeeze(0)
+    delta = (adv_3d - orig_3d).abs()
+
+    img_orig = _tensor_to_png_b64(orig_3d)
+    img_adv = _tensor_to_png_b64(adv_3d)
+    img_delta = _tensor_to_png_b64(delta, scale=10.0)
+
+    entry = {
+        "timestamp": datetime.utcnow().isoformat(),
+        "attack_name": result.attack_name,
+        "epsilon": result.epsilon,
+        "original_pred": result.original_pred,
+        "adversarial_pred": result.adversarial_pred,
+        "original_class": class_name(result.original_pred),
+        "adversarial_class": class_name(result.adversarial_pred),
+        "original_confidence": round(result.original_confidence, 4),
+        "adversarial_confidence": round(result.adversarial_confidence, 4),
+        "perturbation_norm": round(result.perturbation_norm, 6),
+        "attack_success": result.attack_success,
+        "risk_level": risk_level,
+        "image_original": img_orig,
+        "image_adversarial": img_adv,
+        "image_delta": img_delta,
+    }
+    _audit_log.appendleft(entry)
+    return entry
+
+
+@app.post("/api/sweep")
+async def api_sweep(req: SweepRequest):
+    """Run epsilon sweep for FGSM and PGD. Returns data for the chart."""
+    epsilons = [0.005, 0.01, 0.02, 0.03, 0.05, 0.1, 0.15, 0.2, 0.3, 0.5]
+    torch.manual_seed(42)
+    images = [torch.rand(1, 3, 32, 32) for _ in range(req.n_samples)]
+    labels = []
+    with torch.no_grad():
+        for img in images:
+            labels.append(_model(img).argmax(dim=1))
+
+    evaluator = AttackEvaluator(_model, epsilons=epsilons, pgd_steps=req.pgd_steps)
+    report = evaluator.evaluate(images, labels)
+
+    return {
+        "epsilons": epsilons,
+        "fgsm_success": [r.success_rate for r in report.get("FGSM", [])],
+        "pgd_success": [r.success_rate for r in report.get("PGD", [])],
+        "fgsm_conf_drop": [r.avg_confidence_drop for r in report.get("FGSM", [])],
+        "pgd_conf_drop": [r.avg_confidence_drop for r in report.get("PGD", [])],
+    }
+
+
+@app.get("/api/atlas")
+async def api_atlas():
+    """Return all MITRE ATLAS mappings as JSON."""
+    return [e.to_dict() for e in ATLAS_MAPPINGS]
+
+
+@app.get("/api/audit")
+async def api_audit(limit: int = 20):
+    """Return recent attack audit log."""
+    entries = list(_audit_log)[:limit]
+    # Strip image data for audit endpoint (keep it light)
+    clean = [{k: v for k, v in e.items() if not k.startswith("image_")} for e in entries]
+    return {"total": len(_audit_log), "entries": clean}
+
+
+@app.get("/health")
+async def health():
+    """Health check."""
+    params = sum(p.numel() for p in _model.parameters())
+    return {
+        "status": "ok",
+        "model": "TransportCNN",
+        "classes": 43,
+        "parameters": params,
+        "attacks_available": ["FGSM", "PGD"],
+    }
+
+
+if __name__ == "__main__":
+    import uvicorn
+    print("Adversarial Transport Attack Dashboard")
+    print("Dashboard: http://localhost:8000/")
+    print("API docs:  http://localhost:8000/docs")
+    uvicorn.run(app, host="0.0.0.0", port=8000)
