@@ -340,3 +340,88 @@ sweepChart = new Chart(ctx, {
     scales: {
       x: { title: { display: true, text: 'Epsilon (ε)', color: '#8b949e' }, ticks: { color: '#8b949e' }, grid: { color: '#30363d' } },
       y: { title: { display: true, text: 'Success Rate', color: '#8b949e' }, ticks: { color: '#8b949e', callback: v => (v*100).toFixed(0)+'%' }, grid: { color: '#30363d' }, min: 0, max: 1 }
+    },
+    plugins: { legend: { labels: { color: '#e6edf3', font: { size: 12 } } } }
+  }
+});
+
+// ── Load ATLAS ────────────────────────────────────────────────
+fetch('/api/atlas').then(r => r.json()).then(data => {
+  const tbody = document.getElementById('atlasTbody');
+  data.forEach(e => {
+    const sub = e.subtechnique_id ? `<br><span style="color:var(--muted);font-size:.7rem">${e.subtechnique_id} — ${e.subtechnique}</span>` : '';
+    tbody.innerHTML += `<tr>
+      <td><span class="tech-id">${e.technique_id}</span>${sub}</td>
+      <td style="color:var(--text)">${e.technique}</td>
+      <td><span class="tactic-pill">${e.tactic}</span></td>
+    </tr>`;
+  });
+});
+
+// ── Run Attack ────────────────────────────────────────────────
+async function runAttack() {
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true; btn.textContent = 'Running…';
+
+  const payload = {
+    attack: document.getElementById('attackType').value,
+    epsilon: parseFloat(document.getElementById('epsilon').value),
+    pgd_steps: parseInt(document.getElementById('pgdSteps').value),
+  };
+
+  try {
+    const res = await fetch('/api/attack', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Attack failed');
+    renderResult(data);
+    updateStats(data);
+    addAuditRow(data);
+  } catch(e) {
+    alert('Error: ' + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = '⚡ Run Attack';
+  }
+}
+
+function renderResult(d) {
+  document.getElementById('resultEmpty').style.display = 'none';
+  document.getElementById('resultPanel').style.display = 'block';
+
+  const level = d.risk_level;
+  const badge = document.getElementById('riskBadge');
+  badge.className = 'risk-badge ' + level;
+  badge.textContent = level.replace('_',' ');
+
+  document.getElementById('attackLabel').textContent = `${d.attack_name} · ε=${d.epsilon.toFixed(3)}`;
+  document.getElementById('successLabel').textContent = d.attack_success
+    ? '✓ Prediction flipped — attack succeeded'
+    : '✗ Prediction held — model resisted';
+  document.getElementById('successLabel').style.color = d.attack_success ? 'var(--high)' : 'var(--safe)';
+
+  document.getElementById('origClass').textContent = d.original_class;
+  document.getElementById('advClass').textContent = d.adversarial_class;
+  document.getElementById('advClass').style.color = d.attack_success ? 'var(--high)' : 'var(--safe)';
+  document.getElementById('confDrop').textContent = ((d.original_confidence - d.adversarial_confidence)*100).toFixed(1) + '%';
+  document.getElementById('pertNorm').textContent = d.perturbation_norm.toFixed(4);
+
+  document.getElementById('imgOrig').src = d.image_original;
+  document.getElementById('imgAdv').src = d.image_adversarial;
+  document.getElementById('imgDelta').src = d.image_delta;
+
+  document.getElementById('predOrig').textContent = `[${d.original_pred}] ${d.original_class}`;
+  document.getElementById('predAdv').textContent = `[${d.adversarial_pred}] ${d.adversarial_class}`;
+  document.getElementById('confOrig').textContent = `Confidence: ${(d.original_confidence*100).toFixed(1)}%`;
+  document.getElementById('confAdv').textContent = `Confidence: ${(d.adversarial_confidence*100).toFixed(1)}%`;
+}
+
+function updateStats(d) {
+  totalAttacks++;
+  if (d.attack_success) totalSuccess++;
+  totalConfDrop += d.original_confidence - d.adversarial_confidence;
+
+  document.getElementById('statAttacks').textContent = totalAttacks;
+  document.getElementById('statSuccess').textContent = (totalSuccess/totalAttacks*100).toFixed(0)+'%';
