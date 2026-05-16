@@ -254,3 +254,89 @@ _HTML = """<!DOCTYPE html>
           <img id="imgAdv" src="" alt="adversarial"/>
           <div class="pred">Pred: <span id="predAdv">—</span></div>
           <div class="pred" style="font-size:.72rem" id="confAdv">—</div>
+        </div>
+        <div class="img-box">
+          <div class="il">Perturbation ×10</div>
+          <img id="imgDelta" src="" alt="perturbation"/>
+          <div class="pred" style="font-size:.72rem;margin-top:6px">Amplified 10× for visibility</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Epsilon Sweep Chart -->
+<div class="card" style="margin-top:16px">
+  <div class="card-title">Epsilon Sweep — Attack Success Rate vs Perturbation Budget</div>
+  <div class="chart-wrap">
+    <canvas id="sweepChart"></canvas>
+  </div>
+  <p style="font-size:.75rem;color:var(--muted);margin-top:8px">
+    Click "Run Epsilon Sweep" above to populate. PGD consistently outperforms FGSM — especially at low ε where precision matters most.
+  </p>
+</div>
+
+<!-- MITRE ATLAS + Audit -->
+<div class="grid grid-2" style="margin-top:16px">
+
+  <div class="card">
+    <div class="card-title">MITRE ATLAS Threat Mapping</div>
+    <table class="atlas-table" id="atlasTable">
+      <thead><tr><th>Technique ID</th><th>Technique</th><th>Tactic</th></tr></thead>
+      <tbody id="atlasTbody"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Live Audit Log</div>
+    <div id="auditLog" style="color:var(--muted);font-size:.85rem;text-align:center;padding:20px 0">No attacks run yet</div>
+  </div>
+
+</div>
+
+<footer style="margin-top:32px">
+  <a href="/docs" target="_blank">API Docs</a> ·
+  <a href="/api/atlas" target="_blank">ATLAS JSON</a> ·
+  <a href="/api/audit" target="_blank">Audit Log</a> ·
+  <a href="/health" target="_blank">Health</a>
+</footer>
+
+<script>
+// ── State ──────────────────────────────────────────────────────
+let totalAttacks = 0, totalSuccess = 0, totalConfDrop = 0;
+let sweepChart = null;
+
+// ── Init Chart ────────────────────────────────────────────────
+const ctx = document.getElementById('sweepChart').getContext('2d');
+sweepChart = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: [],
+    datasets: [
+      {
+        label: 'FGSM Success Rate',
+        data: [],
+        borderColor: '#58a6ff',
+        backgroundColor: 'rgba(88,166,255,0.1)',
+        tension: 0.3,
+        fill: true,
+        pointRadius: 4,
+      },
+      {
+        label: 'PGD Success Rate',
+        data: [],
+        borderColor: '#bc8cff',
+        backgroundColor: 'rgba(188,140,255,0.08)',
+        tension: 0.3,
+        fill: true,
+        pointRadius: 4,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: {
+      x: { title: { display: true, text: 'Epsilon (ε)', color: '#8b949e' }, ticks: { color: '#8b949e' }, grid: { color: '#30363d' } },
+      y: { title: { display: true, text: 'Success Rate', color: '#8b949e' }, ticks: { color: '#8b949e', callback: v => (v*100).toFixed(0)+'%' }, grid: { color: '#30363d' }, min: 0, max: 1 }
