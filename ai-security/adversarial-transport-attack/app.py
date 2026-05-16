@@ -425,3 +425,89 @@ function updateStats(d) {
 
   document.getElementById('statAttacks').textContent = totalAttacks;
   document.getElementById('statSuccess').textContent = (totalSuccess/totalAttacks*100).toFixed(0)+'%';
+  document.getElementById('statAvgDrop').textContent = (totalConfDrop/totalAttacks*100).toFixed(1)+'%';
+}
+
+function addAuditRow(d) {
+  const log = document.getElementById('auditLog');
+  if (log.textContent === 'No attacks run yet') log.innerHTML = '';
+  const time = new Date().toLocaleTimeString();
+  const cls = d.attack_success ? 'audit-fail' : 'audit-ok';
+  const label = d.attack_success ? 'EVADED' : 'BLOCKED';
+  log.innerHTML = `<div class="audit-row">
+    <span>${d.attack_name} ε=${d.epsilon.toFixed(3)} · ${d.original_class} → ${d.adversarial_class}</span>
+    <span style="display:flex;align-items:center;gap:8px">
+      <span class="audit-badge ${cls}">${label}</span>
+      <span class="audit-time">${time}</span>
+    </span>
+  </div>` + log.innerHTML;
+}
+
+// ── Epsilon Sweep ─────────────────────────────────────────────
+async function runSweep() {
+  const btn = document.getElementById('sweepBtn');
+  btn.disabled = true; btn.textContent = 'Sweeping…';
+  try {
+    const res = await fetch('/api/sweep', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({n_samples: 5, pgd_steps: 20})
+    });
+    const data = await res.json();
+
+    const labels = data.epsilons.map(e => e.toFixed(3));
+    sweepChart.data.labels = labels;
+    sweepChart.data.datasets[0].data = data.fgsm_success;
+    sweepChart.data.datasets[1].data = data.pgd_success;
+    sweepChart.update();
+  } catch(e) {
+    alert('Sweep error: ' + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = '📊 Run Epsilon Sweep';
+  }
+}
+</script>
+</body>
+</html>"""
+
+
+# ── API endpoints ────────────────────────────────────────────────
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+async def dashboard():
+    return _HTML
+
+
+@app.post("/api/attack")
+async def api_attack(req: AttackRequest):
+    """Run a single FGSM or PGD attack and return full result with images."""
+    if req.epsilon <= 0 or req.epsilon > 1:
+        raise HTTPException(status_code=422, detail="epsilon must be in (0, 1]")
+    if req.attack not in ("FGSM", "PGD"):
+        raise HTTPException(status_code=422, detail="attack must be FGSM or PGD")
+
+    size = max(16, min(req.image_size, 64))
+    torch.manual_seed(int(time.time() * 1000) % 10000)
+    x = torch.rand(1, 3, size, size)
+    with torch.no_grad():
+        y = _model(x).argmax(dim=1)
+
+    if req.attack == "FGSM":
+        attacker = FGSM(_model, epsilon=req.epsilon)
+    else:
+        attacker = PGD(_model, epsilon=req.epsilon, n_steps=req.pgd_steps)
+
+    result = attacker.attack(x, y)
+
+    # Determine risk level
+    conf_drop = result.original_confidence - result.adversarial_confidence
+    if result.attack_success and conf_drop > 0.5:
+        risk_level = "CRITICAL"
+    elif result.attack_success:
+        risk_level = "HIGH_RISK"
+    elif conf_drop > 0.2:
+        risk_level = "SUSPICIOUS"
+    else:
+        risk_level = "SAFE"
+
+    # Generate PNG images
+    orig_3d = result.original if result.original.dim() == 3 else result.original.squeeze(0)
